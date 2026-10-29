@@ -6,7 +6,7 @@ import urllib.error
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
-from . import __version__, desktop, engine, icons, paths
+from . import __version__, audio, desktop, engine, icons, paths, streamdeck_import
 from .errors import ActionError
 from .integrations import homeassistant, obs
 from .integrations.discord import client as discord
@@ -68,6 +68,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:")
             self.end_headers()
             self.wfile.write(data)
+        elif path == "/api/audio":
+            try:
+                self._json({"outputs": audio.outputs(), "sessions": audio.sessions()})
+            except Exception:
+                self._json({"outputs": [], "sessions": []})
+        elif path == "/api/streamdeck/profiles":
+            self._json(streamdeck_import.find_profiles())
         elif path == "/api/ha/entities":
             self._json(homeassistant.entities)
         elif path == "/api/ha/discover":
@@ -132,6 +139,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"name": name})
             except ActionError as e:
                 self._json({"error": e.to_dict()}, 400)
+        elif self.path == "/api/streamdeck/import":
+            cfg = state["config"]
+            slots = cfg["keys"] if cfg.get("layout") == "free" else [cfg["keymap"].get(s, c) for s, c in NUMPAD_SLOTS.items()]
+            try:
+                profile, skipped = streamdeck_import.convert(data["id"], slots)
+            except ActionError as e:
+                return self._json({"error": e.to_dict()}, 400)
+            cfg["profiles"] = [p for p in cfg["profiles"] if p["id"] != profile["id"]] + [profile]
+            set_config(cfg)
+            self._json({"id": profile["id"], "name": profile["name"], "converted": len(profile["bindings"]), "skipped": skipped})
         elif self.path == "/api/ha/login":
             self._json({"url": homeassistant.login_url(data["url"])})
         elif self.path == "/api/integration":

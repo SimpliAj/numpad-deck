@@ -2,3 +2,6 @@ pystray>=0.19
 Pillow>=10.0
 websocket-client>=1.6
 zeroconf>=0.130
+pycaw>=20260927
+comtypes>=1.4
+psutil>=5.9

@@ -20,6 +20,7 @@ python -m PyInstaller --noconfirm --clean --windowed --name NumpadDeck `
     --add-data "numpad_deck\web;numpad_deck\web" `
     --add-binary "$vendor\interception.dll;." `
     --hidden-import zeroconf._utils.ipaddress --hidden-import zeroconf._handlers.answers `
+    --collect-submodules pycaw --collect-submodules comtypes `
     run.pyw
 if ($LASTEXITCODE) { throw 'PyInstaller failed' }
 

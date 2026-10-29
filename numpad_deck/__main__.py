@@ -33,7 +33,8 @@ def main():
     if obs.configured():
         obs.status = "configured"
     osd.start()
-    for target in (engine.capture_loop, state.watch_foreground, homeassistant.watch, httpd.serve_forever):
+    from . import updates
+    for target in (engine.capture_loop, state.watch_foreground, homeassistant.watch, httpd.serve_forever, updates.check):
         threading.Thread(target=target, daemon=True).start()
     if discord.configured():
         threading.Thread(target=discord.connect, daemon=True).start()

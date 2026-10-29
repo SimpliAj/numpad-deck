@@ -7,7 +7,13 @@ First version.
 - Turns any USB keyboard or numpad into a macro deck. Only the chosen device is captured; all other keyboards keep working normally.
 - Pick the device by pressing one of its keys. Two arrangements: numpad (with per-key learning for numpads that send unusual codes) and free (for macro pads and other keyboards).
 - Actions: hotkey (with recording), multi action (steps and pauses), text, open program or link, webhook (GET/POST), Windows (lock, monitor off), switch profile, command.
-- Long press: every key can have a second action.
+- Long press and double tap: up to three actions per key; "repeat while held" for things like volume.
+- Layers: hold a layer key and every other key switches to its layer 2 assignment.
+- Two-state actions: each press alternates between A and B, the key lights up while B is active.
+- Cheat sheet: shows the current layout on screen.
+- Audio: switch the default output (e.g. headset ↔ speakers), change the volume of single apps (Spotify, Discord, …), play sound files.
+- Import from Stream Deck: turns one of your Stream Deck profiles into a Numpad Deck profile, icons included.
+- Update check against GitHub releases (active once the project is published).
 - Profiles with their own layout, switched automatically by the app in front, by hand, from the tray or with a key. Free keys fall back to the "Standard" profile.
 - Integrations:
   - Discord: mute and deafen through Discord's local RPC, no keybinds needed (needs your own Discord application).

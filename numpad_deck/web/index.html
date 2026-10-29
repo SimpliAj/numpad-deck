@@ -501,6 +501,12 @@
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 </svg>
 
@@ -518,6 +524,7 @@
       <span class="badge off" id="dev-badge"></span>
       <b id="dev-name" data-i18n="dev.label"></b>
       <small id="dev-id"></small>
+      <a class="badge warn" id="update-link" target="_blank" rel="noopener" hidden style="margin-top:8px;text-decoration:none"></a>
     </div>
   </aside>
 
@@ -544,7 +551,7 @@
         <section class="card canvas">
           <div class="canvas-head">
             <div class="tabs" id="tabs" role="tablist"></div>
-            <span class="hint" data-i18n="keys.dragHint"></span>
+            <div class="seg" role="group" id="layer-seg"><button data-layer="" aria-pressed="true" data-i18n="keys.layer1"></button><button data-layer="2" data-i18n="keys.layer2"></button></div>
           </div>
           <div class="app-picker" id="app-picker" hidden></div>
           <div class="stage"><div id="pad"></div></div>
@@ -602,6 +609,11 @@
           </table>
         </section>
         <section class="card" id="p-detail"></section>
+        <section class="card">
+          <div class="card-head"><div class="titles"><h2 data-i18n="sd.title"></h2><p data-i18n="sd.sub"></p></div>
+            <button class="btn" id="sd-load"><svg><use href="#i-download"/></svg><span data-i18n="sd.load"></span></button></div>
+          <div class="card-body"><div class="kb-list" id="sd-list"><p class="hint" style="margin:0" data-i18n="sd.hint"></p></div></div>
+        </section>
       </div>
     </main>
 
@@ -788,13 +800,16 @@ const NUMPAD = [
   ["1", "1"], ["2", "2"], ["3", "3"], ["enter", "Enter", "tall"],
   ["0", "0", "wide"], ["dot", ","],
 ];
-const TYPES = ["hotkey", "multi", "discord", "homeassistant", "obs", "run", "text", "webhook", "system", "profile", "cmd"];
-const ICONS = { hotkey: "i-command", multi: "i-stack", discord: "i-mic", homeassistant: "i-home", obs: "i-rec", run: "i-open", text: "i-text",
+const TYPES = ["hotkey", "multi", "toggle", "discord", "homeassistant", "obs", "audio", "appvol", "sound", "run", "text", "webhook", "system", "profile", "layer", "cmd"];
+const ICONS = { audio: "i-speaker", appvol: "i-sliders", sound: "i-music", toggle: "i-toggle", layer: "i-layers", hotkey: "i-command", multi: "i-stack", discord: "i-mic", homeassistant: "i-home", obs: "i-rec", run: "i-open", text: "i-text",
   webhook: "i-link", system: "i-win", profile: "i-swap", cmd: "i-term", delay: "i-clock" };
-const STEP_TYPES = ["hotkey", "discord", "homeassistant", "obs", "run", "text", "webhook", "system", "profile", "cmd", "delay"];
-let haList = {}, obsInfo = null;
+const STEP_TYPES = ["hotkey", "discord", "homeassistant", "obs", "audio", "appvol", "sound", "run", "text", "webhook", "system", "profile", "cmd", "delay"];
+let haList = {}, obsInfo = null, audioInfo = { outputs: [], sessions: [] };
+async function loadAudio() { try { audioInfo = await (await fetch("/api/audio")).json(); renderLibrary(); } catch (e) {} }
 const CHOICES = {
-  system: () => ({ lock: t("ch.lock"), monitor_off: t("ch.monitor_off") }),
+  system: () => ({ lock: t("ch.lock"), monitor_off: t("ch.monitor_off"), cheatsheet: t("ch.cheatsheet") }),
+  layer: () => ({ "2": t("ch.layer2") }),
+  audio: () => Object.fromEntries([["cycle", t("ch.audioCycle")], ...audioInfo.outputs.map(o => ["out:" + o.id, t("ch.audioTo", { n: o.name })])]),
   discord: () => ({ mute: t("ch.mute"), deafen: t("ch.deafen") }),
   profile: () => Object.fromEntries([["_next", t("ch.next")], ...cfg.profiles.map(p => [p.id, t("ch.toProfile", { p: p.name })])]),
   homeassistant: () => Object.fromEntries(Object.entries(haList).sort((a, b) => a[1].name.localeCompare(b[1].name))
@@ -813,6 +828,7 @@ const KEYNAMES = {
 const PAGES = { tasten: "keys", aktivitaet: "activity", profile: "profiles", integrationen: "integrations", einstellungen: "settings" };
 
 /* ---------- state ---------- */
+let editLayer = "";
 let cfg = null, S = null, selected = null, slot = "tap", dirty = false, lastSeq = 0, voice = {}, paused = false;
 let editing = "standard", activeProfile = "standard", recentApps = [], detailProfile = null, haState = {}, logFilter = "all", lastLogSig = "";
 let wizard = null, learnTarget = null;
@@ -820,8 +836,16 @@ const $ = id => document.getElementById(id);
 const std = () => cfg.profiles[0];
 const prof = () => cfg.profiles.find(p => p.id === editing) || std();
 const byId = id => cfg.profiles.find(p => p.id === id);
-const hasAction = b => !!(b && (b.type || b.hold?.type));
-const effective = code => { const b = prof().bindings[code]; return hasAction(b) ? b : std().bindings[code]; };
+const hasAction = b => !!(b && (b.type || b.hold?.type || b.double?.type));
+const layerOf = p => editLayer ? ((p.layers ||= {})[editLayer] ||= {}) : p.bindings;
+const binds = () => layerOf(prof());
+const baseEffective = code => { const b = binds()[code]; return hasAction(b) ? b : std().bindings[code]; };
+const effective = code => {
+  if (!editLayer) return baseEffective(code);
+  for (const p of [prof(), std()]) { const b = layerOf(p)[code]; if (hasAction(b)) return b; }
+  return baseEffective(code);
+};
+const toggledOn = code => !!S?.toggles?.includes(`${activeProfile}:${code}`);
 const codeOf = s => cfg.keymap[s] || S.slots[s];
 const slotOf = code => NUMPAD.find(([s]) => codeOf(s) === code);
 const legendOf = code => cfg.layout === "free" ? (cfg.key_names[code] || "#" + code) : (slotOf(code)?.[1] || cfg.key_names[code] || "#" + code);
@@ -982,7 +1006,7 @@ async function loadObs() { try { const r = await fetch("/api/obs/info"); obsInfo
 
 /* ---------- keys page ---------- */
 const COLORS = ["#e5484d", "#f76b15", "#f2b544", "#46a758", "#12a594", "#0090ff", "#6e56cf", "#d6409f", "#5e6b78"];
-const TYPE_TILE = { hotkey: "#5e6b78", multi: "#6e56cf", discord: "#5865f2", homeassistant: "#18bcf2", obs: "#302e31", run: "#0090ff",
+const TYPE_TILE = { audio: "#12a594", appvol: "#0090ff", sound: "#e5484d", toggle: "#d6409f", layer: "#f2b544", hotkey: "#5e6b78", multi: "#6e56cf", discord: "#5865f2", homeassistant: "#18bcf2", obs: "#302e31", run: "#0090ff",
   text: "#12a594", webhook: "#6b7a89", system: "#46a758", profile: "#f76b15", cmd: "#3a4a5a" };
 let clipboard = null, dragFrom = null;
 
@@ -1005,12 +1029,12 @@ function keyEl(code, legend, cls, slotName) {
 function handleDrop(code, raw) {
   let data;
   try { data = JSON.parse(raw); } catch (e) { return; }
-  const binds = prof().bindings;
+  const bs = binds();
   if (data.from) {
     if (data.from === code) return;
-    const a = binds[data.from], b = binds[code];
-    if (b) binds[data.from] = b; else delete binds[data.from];
-    if (a) binds[code] = a; else delete binds[code];
+    const a = bs[data.from], b = bs[code];
+    if (b) bs[data.from] = b; else delete bs[data.from];
+    if (a) bs[code] = a; else delete bs[code];
     selected = code;
     save().then(() => select(code, true));
     return;
@@ -1021,9 +1045,9 @@ function handleDrop(code, raw) {
 function applyItem(code, item) {
   // A library item either is complete (save right away) or needs details (open the inspector on it).
   if (item.value === "" || item.value === undefined) { select(code, true, item.type); return; }
-  const cur = { ...(prof().bindings[code] || {}) };
+  const cur = { ...(binds()[code] || {}) };
   delete cur.type; delete cur.value; delete cur.label;
-  prof().bindings[code] = { ...cur, type: item.type, value: item.value, label: item.label || "" };
+  binds()[code] = { ...cur, type: item.type, value: item.value, label: item.label || "" };
   slot = "tap";
   save().then(() => { select(code, true); msg(t("ed.saved")); });
 }
@@ -1081,19 +1105,19 @@ function renderPad() {
 function paintKeys(down) {
   document.querySelectorAll("#pad .key").forEach(k => {
     const code = k.dataset.code;
-    const b = effective(code), own = prof().bindings[code];
+    const b = effective(code), own = binds()[code];
     const bound = hasAction(b);
     k.classList.toggle("bound", bound);
     k.classList.toggle("inherited", bound && !hasAction(own));
     k.classList.toggle("sel", code === selected);
     k.classList.toggle("down", down.includes(code));
-    k.classList.toggle("on", isOn(b));
+    k.classList.toggle("on", isOn(b) || (b?.type === "toggle" && toggledOn(code)));
     k.classList.toggle("learn-mark", !!S.learn && S.learn === k.dataset.slot);
     k.draggable = !!(own && hasAction(own));
-    const color = !isOn(b) && b?.color;
+    const color = !isOn(b) && !(b?.type === "toggle" && toggledOn(code)) && b?.color;
     k.classList.toggle("colored", !!color);
     k.style.background = color || "";
-    const icon = "#" + ICONS[b?.type || b?.hold?.type || "hotkey"];
+    const icon = "#" + ICONS[b?.type || b?.hold?.type || b?.double?.type || "hotkey"];
     const use = k.querySelector(".ico use"), img = k.querySelector(".ico-img");
     if (use.getAttribute("href") !== icon) use.setAttribute("href", icon);
     const custom = bound && b.icon ? "/icons/" + b.icon : "";
@@ -1105,7 +1129,7 @@ function paintKeys(down) {
     k.querySelector(".ico").style.width = k.querySelector(".ico").style.height = 24 * scale + "px";
     k.classList.toggle("icon-only", !!(bound && b.hide_label));
     const small = k.querySelector("small");
-    const text = b?.type ? (b.label || (b.type === "multi" ? t("multi.summary", { n: (b.value || []).length }) : b.value)) : "";
+    const text = b?.type ? (b.label || (b.type === "multi" ? t("multi.summary", { n: (b.value || []).length }) : typeof b.value === "string" ? (choicesFor(b.type)?.[b.value] || b.value) : t("type." + b.type))) : "";
     const hold = b?.hold?.type ? t("act.long") + ": " + (b.hold.label || (typeof b.hold.value === "string" ? b.hold.value : t("type." + b.hold.type))) : "";
     if (small.dataset.t !== text + "|" + hold) {
       small.dataset.t = text + "|" + hold;
@@ -1124,11 +1148,22 @@ function libraryItems() {
         item("hotkey", "media_play_pause", t("lib.playPause"), t("type.hotkey")), item("hotkey", "media_next", t("lib.next"), t("type.hotkey")),
         item("hotkey", "media_prev", t("lib.prev"), t("type.hotkey")), item("hotkey", "volume_up", t("lib.volUp"), t("type.hotkey")),
         item("hotkey", "volume_down", t("lib.volDown"), t("type.hotkey")), item("hotkey", "volume_mute", t("lib.volMute"), t("type.hotkey"))] },
+    { id: "deck", items: [
+        item("layer", "2", t("lib.layer"), t("type.layer.s"), t("keys.layer2")), item("toggle", "", t("type.toggle"), t("type.toggle.s"), ""),
+        item("system", "cheatsheet", t("ch.cheatsheet"), t("type.system"), t("lib.cheatShort"))] },
     { id: "windows", items: [
         item("system", "lock", t("ch.lock"), "Windows"), item("system", "monitor_off", t("ch.monitor_off"), "Windows"),
         item("hotkey", "win+d", t("lib.desktop"), t("type.hotkey")), item("hotkey", "win+shift+s", t("lib.snip"), t("type.hotkey")),
         item("profile", "_next", t("ch.next"), t("type.profile")),
         ...cfg.profiles.map(p => item("profile", p.id, t("ch.toProfile", { p: p.name }), t("type.profile"), p.name))] },
+    { id: "audio", items: [
+        item("audio", "cycle", t("ch.audioCycle"), t("type.audio")),
+        ...audioInfo.outputs.map(o => item("audio", "out:" + o.id, o.name, t("type.audio"))),
+        ...audioInfo.sessions.flatMap(s => [
+          item("appvol", s.app + "|+10", t("lib.appUp", { n: s.name }), t("type.appvol"), s.name + " +"),
+          item("appvol", s.app + "|-10", t("lib.appDown", { n: s.name }), t("type.appvol"), s.name + " −"),
+          item("appvol", s.app + "|mute", t("lib.appMute", { n: s.name }), t("type.appvol"), s.name)]),
+        item("sound", "", t("type.sound"), t("type.sound.s"), "")] },
     { id: "discord", setup: !voice.configured, items: [
         item("discord", "mute", t("lib.dMute"), "Discord", "Mute"), item("discord", "deafen", t("lib.dDeafen"), "Discord", "Deafen")] },
     { id: "homeassistant", setup: !S.integrations.homeassistant.configured, items: Object.entries(haList)
@@ -1143,7 +1178,7 @@ function libraryItems() {
 
 let libOpen = null;
 try { libOpen = JSON.parse(load("libOpen")); } catch (e) {}
-libOpen = libOpen || { general: true, media: true, windows: false, discord: true, homeassistant: true, obs: false };
+libOpen = libOpen || { audio: true, deck: true, general: true, media: true, windows: false, discord: true, homeassistant: true, obs: false };
 
 function renderLibrary() {
   if (!cfg) return;
@@ -1181,16 +1216,21 @@ function renderLibrary() {
   host.scrollTop = scroll;
 }
 $("lib-search").oninput = renderLibrary;
+document.querySelectorAll("[data-layer]").forEach(b => b.onclick = () => {
+  editLayer = b.dataset.layer; selected = null; dirty = false;
+  document.querySelectorAll("[data-layer]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderPad(); emptyEditor();
+});
 
 document.addEventListener("keydown", e => {
   if (view() !== "tasten" || !selected || e.target.closest("input, select, textarea")) return;
-  const binds = prof().bindings;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && binds[selected]) {
-    clipboard = JSON.parse(JSON.stringify(binds[selected])); msg(t("lib.copied"));
+  const bs = binds();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && bs[selected]) {
+    clipboard = JSON.parse(JSON.stringify(bs[selected])); msg(t("lib.copied"));
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && clipboard) {
-    binds[selected] = JSON.parse(JSON.stringify(clipboard)); save().then(() => { select(selected, true); msg(t("lib.pasted")); });
-  } else if (e.key === "Delete" && binds[selected]) {
-    delete binds[selected]; save().then(() => { select(selected, true); msg(t("ed.deleted")); });
+    bs[selected] = JSON.parse(JSON.stringify(clipboard)); save().then(() => { select(selected, true); msg(t("lib.pasted")); });
+  } else if (e.key === "Delete" && bs[selected]) {
+    delete bs[selected]; save().then(() => { select(selected, true); msg(t("ed.deleted")); });
   } else return;
   e.preventDefault();
 });
@@ -1279,6 +1319,20 @@ function valueControl(type, value, onChange) {
     onChange(w.firstChild.value);
     return w;
   }
+  if (type === "appvol") {
+    const [app0, change0] = (typeof value === "string" ? value : "").split("|");
+    const w = document.createElement("div"); w.className = "with-btn";
+    const apps = [...new Set([...audioInfo.sessions.map(s => s.app), ...(app0 ? [app0] : [])])];
+    w.innerHTML = `<input list="appvol-apps" placeholder="spotify.exe"><datalist id="appvol-apps">${apps.map(a => `<option value="${esc(a)}">`).join("")}</datalist>
+      <select>${["+10", "-10", "+5", "-5", "mute", "100", "50"].map(c => `<option value="${c}">${esc(t("vol." + c.replace("+", "up").replace("-", "down")))}</option>`).join("")}</select>`;
+    const [inp, , sel] = w.children;
+    inp.value = app0 || apps[0] || "";
+    sel.value = change0 || "+10";
+    const emit = () => onChange(inp.value.trim().toLowerCase() ? inp.value.trim().toLowerCase() + "|" + sel.value : "");
+    inp.oninput = sel.onchange = emit;
+    emit();
+    return w;
+  }
   if (ch) {
     const sel = document.createElement("select");
     const entries = Object.entries(ch);
@@ -1290,7 +1344,7 @@ function valueControl(type, value, onChange) {
   }
   const inp = document.createElement("input");
   inp.value = typeof value === "string" ? value : "";
-  inp.placeholder = type === "webhook" ? "https://…" : type === "hotkey" ? "ctrl+shift+m" : "";
+  inp.placeholder = type === "webhook" ? "https://…" : type === "hotkey" ? "ctrl+shift+m" : type === "sound" ? "C:\\Sounds\\airhorn.mp3" : "";
   inp.oninput = e => onChange(e.target.value);
   return inp;
 }
@@ -1321,15 +1375,37 @@ function renderSteps(steps, host, markDirty) {
   });
 }
 
+function renderToggle(pair, host, markDirty) {
+  host.innerHTML = "";
+  for (const key of ["a", "b"]) {
+    const st = pair[key];
+    const row = document.createElement("div");
+    row.className = "step";
+    row.innerHTML = `<span class="n">${key.toUpperCase()}</span><select>${STEP_TYPES.filter(ty => ty !== "delay").map(ty => `<option value="${ty}">${esc(t("type." + ty))}</option>`).join("")}</select><div></div><span></span>`;
+    const [typeSel, slotDiv] = [row.children[1], row.children[2]];
+    typeSel.value = st.type;
+    typeSel.onchange = async () => {
+      st.type = typeSel.value; st.value = ""; markDirty();
+      if (st.type === "homeassistant" && !Object.keys(haList).length) await loadHa();
+      if (st.type === "obs" && !obsInfo) await loadObs();
+      renderToggle(pair, host, markDirty);
+    };
+    slotDiv.append(valueControl(st.type, st.value, v => { st.value = v; }));
+    slotDiv.oninput = slotDiv.onchange = markDirty;
+    host.append(row);
+  }
+}
+
 function select(code, manual, presetType) {
   if (dirty && !manual) return;
   if (selected !== code) slot = "tap";
   selected = code; dirty = false;
-  const full = prof().bindings[code] || {};
-  const b = (slot === "hold" ? full.hold : full) || {};
-  const inherited = !hasAction(full) && prof() !== std() && std().bindings[code];
+  const full = binds()[code] || {};
+  const b = (slot === "tap" ? full : full[slot]) || {};
+  const inherited = !hasAction(full) && (prof() !== std() || editLayer) && effective(code);
   let type = presetType || b.type || "hotkey";
   let steps = type === "multi" && !presetType ? JSON.parse(JSON.stringify(b.value || [])) : [];
+  const pair = type === "toggle" && !presetType && b.value?.a ? JSON.parse(JSON.stringify(b.value)) : { a: { type: "hotkey", value: "" }, b: { type: "hotkey", value: "" } };
   if (type === "homeassistant" || steps.some(s => s.type === "homeassistant")) loadHa();
   if ((type === "obs" || steps.some(s => s.type === "obs")) && !obsInfo) loadObs().then(() => { if (selected === code && !dirty) select(code, true); });
   const slotInfo = slotOf(code), isFree = cfg.layout === "free";
@@ -1344,8 +1420,9 @@ function select(code, manual, presetType) {
       <div class="seg" role="group">
         <button data-slot="tap" aria-pressed="${slot === "tap"}">${esc(t("ed.tap"))}</button>
         <button data-slot="hold" aria-pressed="${slot === "hold"}">${esc(t("ed.hold"))}${full.hold?.type ? " •" : ""}</button>
+        <button data-slot="double" aria-pressed="${slot === "double"}">${esc(t("ed.double"))}${full.double?.type ? " •" : ""}</button>
       </div>
-      <small>${esc(slot === "hold" ? t("ed.holdHint") : t("ed.tapHint"))}</small>
+      <small>${esc(t({ tap: "ed.tapHint", hold: "ed.holdHint", double: "ed.doubleHint" }[slot]))}</small>
     </div>
     <div class="card-body insp-grid">
       <div>
@@ -1356,7 +1433,9 @@ function select(code, manual, presetType) {
         <div class="with-btn" id="f-value-row"><select id="f-method"><option>GET</option><option>POST</option></select><div id="f-value-slot" style="flex:1;min-width:0"></div><button class="btn" id="b-rec">${esc(t("ed.record"))}</button></div>
         <div id="f-multi" hidden><div class="steps-list" id="f-steps"></div>
           <div class="row-btns"><button class="btn" id="b-add-step"><svg><use href="#i-plus"/></svg>${esc(t("multi.add"))}</button><button class="btn" id="b-add-delay"><svg><use href="#i-clock"/></svg>${esc(t("multi.addDelay"))}</button></div></div>
+        <div id="f-toggle" hidden><div class="steps-list" id="f-toggle-rows"></div></div>
         <p class="hint" id="f-hint"></p>
+        <label class="size-row" id="f-repeat-row" style="cursor:pointer"><input type="checkbox" id="f-repeat"><span class="muted" style="font-size:13px">${esc(t("ed.repeat"))}</span></label>
       </div>
       <div>
         <label class="field" for="f-label">${esc(t("ed.name"))}</label>
@@ -1399,7 +1478,7 @@ function select(code, manual, presetType) {
   $("f-colors").innerHTML = [""].concat(COLORS).map(c =>
     `<button class="swatch${c ? "" : " none"}" data-color="${c}" aria-pressed="${c === colorNow}" title="${esc(c ? c : t("ed.noColor"))}" style="${c ? "background:" + c : ""}"></button>`).join("");
   $("f-colors").querySelectorAll("[data-color]").forEach(sw => sw.onclick = () => {
-    const cur = prof().bindings[code];
+    const cur = binds()[code];
     if (!cur) return msg(t("ed.colorNeedsAction"), true);
     if (sw.dataset.color) cur.color = sw.dataset.color; else delete cur.color;
     const keepDirty = dirty;
@@ -1411,7 +1490,7 @@ function select(code, manual, presetType) {
   $("b-icon-auto").disabled = !iconTarget;
   $("f-icon-hint").textContent = t("ed.iconHint");
   const setIcon = name => {
-    const cur = prof().bindings[code];
+    const cur = binds()[code];
     if (!cur) return msg(t("ed.colorNeedsAction"), true);
     if (name) cur.icon = name; else delete cur.icon;
     save().then(() => select(code, true));
@@ -1422,7 +1501,7 @@ function select(code, manual, presetType) {
     if (res.error) return msg(fmtErr(res.error), true);
     setIcon(res.name);
   };
-  $("b-icon-up").onclick = () => { if (!prof().bindings[code]) return msg(t("ed.colorNeedsAction"), true); $("f-icon-file").click(); };
+  $("b-icon-up").onclick = () => { if (!binds()[code]) return msg(t("ed.colorNeedsAction"), true); $("f-icon-file").click(); };
   $("f-icon-file").onchange = e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1436,14 +1515,14 @@ function select(code, manual, presetType) {
     reader.readAsDataURL(file);
   };
   $("b-icon-search").onclick = () => {
-    if (!prof().bindings[code]) return msg(t("ed.colorNeedsAction"), true);
+    if (!binds()[code]) return msg(t("ed.colorNeedsAction"), true);
     const guess = ($("f-label").value || full.label || "").trim();
     openPicker(guess, (id, color) => { closePicker(); msg(t("ed.iconLoading")); iconRequest("/api/icon/fetch", { iconify: id, color }); });
   };
   $("f-icon-size").value = full.icon_scale || 1;
   $("f-hide-label").checked = !!full.hide_label;
   const keyStyle = (field, val, keep) => {
-    const cur = prof().bindings[code];
+    const cur = binds()[code];
     if (!cur) return msg(t("ed.colorNeedsAction"), true);
     if (keep) cur[field] = val; else delete cur[field];
     paintKeys([]);
@@ -1467,10 +1546,13 @@ function select(code, manual, presetType) {
 
   const render = () => {
     ed.querySelectorAll(".types .type").forEach(x => x.setAttribute("aria-pressed", x.dataset.type === type));
-    const multi = type === "multi";
+    const multi = type === "multi", toggle = type === "toggle";
     $("f-multi").hidden = !multi;
-    $("f-value-row").hidden = multi;
-    $("f-value-label").textContent = multi ? t("multi.steps") : t("ed.what");
+    $("f-toggle").hidden = !toggle;
+    $("f-value-row").hidden = multi || toggle;
+    $("f-value-label").textContent = multi ? t("multi.steps") : toggle ? t("toggle.states") : t("ed.what");
+    $("f-repeat-row").hidden = slot !== "tap" || ["multi", "toggle", "layer"].includes(type);
+    if (toggle) renderToggle(pair, $("f-toggle-rows"), markDirty);
     $("b-rec").hidden = type !== "hotkey";
     $("f-method").hidden = type !== "webhook";
     if (multi) renderSteps(steps, $("f-steps"), markDirty);
@@ -1492,7 +1574,10 @@ function select(code, manual, presetType) {
   $("b-add-step").onclick = () => { steps.push({ type: "hotkey", value: "" }); markDirty(); renderSteps(steps, $("f-steps"), markDirty); };
   $("b-add-delay").onclick = () => { steps.push({ type: "delay", value: 250 }); markDirty(); renderSteps(steps, $("f-steps"), markDirty); };
 
+  $("f-repeat").checked = !!full.repeat;
+  $("f-repeat").onchange = markDirty;
   const value = () => {
+    if (type === "toggle") return pair.a.value && pair.b.value ? pair : null;
     if (type === "multi") return steps.filter(s => s.type === "delay" || String(s.value || "").trim());
     const v = String(current || "").trim();
     return type === "webhook" && v && $("f-method").value === "POST" ? "POST " + v : v;
@@ -1517,10 +1602,13 @@ function select(code, manual, presetType) {
     window.addEventListener("keydown", onKey, true);
   };
   const write = action => {
-    const cur = { ...(prof().bindings[code] || {}) };
-    if (slot === "hold") { if (action) cur.hold = action; else delete cur.hold; }
-    else { delete cur.type; delete cur.value; delete cur.label; if (action) Object.assign(cur, action); }
-    if (hasAction(cur)) prof().bindings[code] = cur; else delete prof().bindings[code];
+    const cur = { ...(binds()[code] || {}) };
+    if (slot !== "tap") { if (action) cur[slot] = action; else delete cur[slot]; }
+    else {
+      delete cur.type; delete cur.value; delete cur.label; delete cur.repeat;
+      if (action) Object.assign(cur, action, $("f-repeat").checked && !$("f-repeat-row").hidden ? { repeat: true } : {});
+    }
+    if (hasAction(cur)) binds()[code] = cur; else delete binds()[code];
   };
   renderLibrary();
   $("b-save").onclick = () => {
@@ -1579,6 +1667,20 @@ function renderActiveSelect() {
   sel.innerHTML = cfg.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
   sel.value = activeProfile;
 }
+
+$("sd-load").onclick = async () => {
+  const list = await (await fetch("/api/streamdeck/profiles")).json();
+  $("sd-list").innerHTML = list.length ? list.map(p => `<div class="kb"><span class="grow"><b>${esc(p.name)}</b><small>${esc(t("sd.meta", { p: p.pages, a: p.actions }))}</small></span>
+    <button class="btn" data-sd="${esc(p.id)}">${esc(t("sd.import"))}</button></div>`).join("") : `<p class="hint" style="margin:0">${esc(t("sd.none"))}</p>`;
+  $("sd-list").querySelectorAll("[data-sd]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const r = await (await fetch("/api/streamdeck/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.sd }) })).json();
+    if (r.error) { b.disabled = false; b.textContent = fmtErr(r.error); return; }
+    b.textContent = t("sd.done", { c: r.converted, s: r.skipped.length });
+    const fresh = await (await fetch("/api/state")).json();
+    cfg = fresh.config; detailProfile = r.id; renderPad(); renderProfilesPage();
+  });
+};
 
 $("p-add").onclick = () => {
   const p = { id: "p" + Date.now(), name: t("prof.newName"), apps: [], bindings: {} };
@@ -1730,6 +1832,8 @@ async function poll() {
       emptyEditor();
       if (s.integrations.homeassistant.configured) loadHa();
       if (s.integrations.obs.configured) loadObs();
+      loadAudio();
+      setInterval(loadAudio, 30000);
     } else {
       // Server-side changes (device picked by key press, keys learned) flow back into the local copy.
       const learnedChanged = JSON.stringify([s.config.device, s.config.keymap, s.config.keys, s.config.passthrough_unbound]) !== JSON.stringify([cfg.device, cfg.keymap, cfg.keys, cfg.passthrough_unbound]);
@@ -1768,6 +1872,9 @@ async function poll() {
     if (err) $("err-text").textContent = t("err.banner", { a: err.action || "", e: fmtErr(err) });
 
     renderDevice(s);
+    const up = s.update;
+    $("update-link").hidden = !up;
+    if (up) { $("update-link").textContent = t("upd.available", { v: up.version }); $("update-link").href = up.url; }
     renderIntegrations(s);
     renderActivity(s.recent);
 

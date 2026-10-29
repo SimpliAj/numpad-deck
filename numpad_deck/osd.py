@@ -15,8 +15,8 @@ TEXT = {
 }
 
 
-def show(text, state=None):
-    _queue.put((text, state))
+def show(text, state=None, ms=1400):
+    _queue.put((text, state, ms))
 
 
 def _no_activate(widget):
@@ -40,7 +40,7 @@ def run():
     frame.pack()
     dot = tk.Label(frame, text="●", font=("Segoe UI", 12), bg="#1a232c")
     dot.pack(side="left", padx=(0, 10))
-    label = tk.Label(frame, font=("Segoe UI Semibold", 13), fg="#e6ebf0", bg="#1a232c")
+    label = tk.Label(frame, font=("Segoe UI Semibold", 13), fg="#e6ebf0", bg="#1a232c", justify="left")
     label.pack(side="left")
     win.update_idletasks()
     _no_activate(win)
@@ -56,9 +56,11 @@ def run():
     def poll():
         try:
             while True:
-                text, state = _queue.get_nowait()
-                label.config(text=text)
+                text, state, ms = _queue.get_nowait()
+                multiline = "\n" in text
+                label.config(text=text, font=("Consolas", 12) if multiline else ("Segoe UI Semibold", 13))
                 dot.config(fg=COLORS.get(state, COLORS[None]))
+                dot.pack_configure(anchor="n" if multiline else "center")
                 win.update_idletasks()
                 w, h = win.winfo_reqwidth(), win.winfo_reqheight()
                 x = (win.winfo_screenwidth() - w) // 2
@@ -67,7 +69,7 @@ def run():
                 win.attributes("-alpha", 0.94)
                 if hide["job"]:
                     root.after_cancel(hide["job"])
-                hide["job"] = root.after(1400, fade, 0.9)
+                hide["job"] = root.after(ms, fade, 0.9)
         except queue.Empty:
             pass
         root.after(40, poll)

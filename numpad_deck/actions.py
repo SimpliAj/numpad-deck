@@ -4,7 +4,7 @@ import subprocess
 import time
 import urllib.request
 
-from . import keys
+from . import audio, keys
 from .errors import ActionError
 from .integrations import homeassistant, obs
 from .integrations.discord import client as discord
@@ -33,6 +33,7 @@ def multi(steps):
 
 
 def run(action):
+    """Run one action; returns a result for the on-screen display where there is one."""
     kind, value = action.get("type"), action.get("value", "")
     if kind == "hotkey":
         keys.send_hotkey(value)
@@ -59,3 +60,13 @@ def run(action):
         webhook(value)
     elif kind == "multi":
         multi(value or [])
+    elif kind == "audio":
+        if value.startswith("out:"):
+            audio.set_output(value[4:])
+            return next((o["name"] for o in audio.outputs() if o["id"] == value[4:]), "")
+        return audio.cycle_output()
+    elif kind == "appvol":
+        app, _, change = value.partition("|")
+        return {"app": app, **audio.app_volume(app, change or "mute")}
+    elif kind == "sound":
+        audio.play_sound(value)

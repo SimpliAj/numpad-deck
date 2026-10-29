@@ -14,7 +14,9 @@ other keyboards keep working exactly as before.
 - **Deck editor:** drag actions from the library onto keys, swap keys by dragging, copy and paste with Ctrl+C / Ctrl+V.
 - **Colors and icons** per key: upload your own, or fetch the program's icon or the website's logo automatically.
 - **On-screen display** shows what a key just did, e.g. "Mic muted" – handy since a numpad has no screen.
-- **Long press** gives every key a second action.
+- **Long press, double tap and repeat** – up to three actions per key; **layers** double every key while you hold a layer key.
+- **Two-state keys**, a **cheat sheet** on screen, and **Stream Deck import** of your existing profiles.
+- **Audio:** switch headset ↔ speakers, per-app volume (Spotify, Discord, …), soundboard.
 - **Profiles** per app: they switch automatically when Photoshop, a game or any other program is in front.
   Free keys fall back to the "Standard" profile, so e.g. Discord mute works everywhere.
 - **Integrations**

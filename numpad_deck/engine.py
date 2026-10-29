@@ -1,4 +1,5 @@
 """Reads the deck device, decides tap vs. hold and runs actions."""
+import json
 import re
 import subprocess
 import threading
@@ -6,9 +7,11 @@ import time
 
 from . import actions, driver, osd
 from .errors import describe
-from .state import active_profile, find_binding, lock, save_config, state
+from .state import NUMPAD_SLOTS, active_profile, find_binding, has_action, legend, lock, save_config, state
 
 HOLD_SECONDS = 0.45
+DOUBLE_SECONDS = 0.3
+REPEAT_DELAY, REPEAT_EVERY = 0.4, 0.12
 _names = {}
 
 
@@ -64,14 +67,48 @@ def osd_message(action):
     return label or (value if isinstance(value, str) else ""), None
 
 
-def fire(action, entry=None, kind="tap"):
+toggles = set()  # identities of two-state keys currently in their second state
+
+
+def cheatsheet():
+    """Show the active layout on screen: one line per assigned key."""
+    cfg = state["config"]
+    codes = cfg["keys"] if cfg.get("layout") == "free" else [cfg["keymap"].get(s, c) for s, c in NUMPAD_SLOTS.items()]
+    lines = []
+    for code in codes:
+        b = find_binding(cfg, code)
+        if has_action(b):
+            name = b.get("label") or (b.get("value") if isinstance(b.get("value"), str) else b.get("type"))
+            lines.append(f"{legend(cfg, code):>5}   {name}")
+    osd.show("\n".join([active_profile(cfg)["name"]] + (lines or ["–"])), None, 5000)
+
+
+def fire(action, entry=None, kind="tap", ident=None):
     if entry is not None:
         entry.update(action=action.get("label") or (action.get("value") if isinstance(action.get("value"), str) else ""),
                      type=action.get("type"), kind=kind, ok=True)
     try:
-        actions.run(action)
+        shown = action
+        if action.get("type") == "toggle":
+            ident = ident or json.dumps(action, sort_keys=True)
+            second = ident in toggles
+            shown = (action.get("value") or {}).get("b" if second else "a") or {}
+            actions.run(shown)
+            toggles.symmetric_difference_update({ident})
+            state["toggles"] = sorted(toggles)
+            shown = {**shown, "label": shown.get("label") or action.get("label")}
+        elif action.get("type") == "system" and action.get("value") == "cheatsheet":
+            cheatsheet()
+            return
+        else:
+            result = actions.run(action)
+            if action.get("type") == "audio" and result:
+                shown = {**action, "label": result}
+            elif action.get("type") == "appvol" and result:
+                name = result["app"].removesuffix(".exe")
+                shown = {**action, "label": f"{name}: {'🔇' if result['muted'] else str(result['volume']) + ' %'}"}
         if state["config"].get("osd", True):
-            text, on = osd_message(action)
+            text, on = osd_message(shown)
             if text:
                 osd.show(text, on)
     except Exception as e:
@@ -82,22 +119,70 @@ def fire(action, entry=None, kind="tap"):
             state["last_error"] = {**err, "action": action.get("label") or action.get("type"), "t": time.time()}
 
 
-class Press:
-    """A key with a long-press action: decide tap vs. hold on release or after HOLD_SECONDS."""
+def _bg(*args, **kwargs):
+    threading.Thread(target=fire, args=args, kwargs=kwargs, daemon=True).start()
 
-    def __init__(self, binding, entry):
-        self.binding, self.entry, self.fired = binding, entry, False
-        self.timer = threading.Timer(HOLD_SECONDS, self.hold)
-        self.timer.start()
+
+class Press:
+    """One press of a key with hold, double-tap or repeat behaviour."""
+
+    def __init__(self, binding, entry, ident):
+        self.b, self.entry, self.ident = binding, entry, ident
+        self.done = self.waiting = self.repeating = False
+        self.hold_timer = self.tap_timer = None
+        if (binding.get("hold") or {}).get("type"):
+            self.hold_timer = threading.Timer(HOLD_SECONDS, self.hold)
+            self.hold_timer.start()
+        elif binding.get("repeat") and binding.get("type"):
+            self.repeating = True
+            threading.Thread(target=self._repeat, daemon=True).start()
+
+    def _repeat(self):
+        fire(self.b, self.entry, ident=self.ident)
+        time.sleep(REPEAT_DELAY)
+        while self.repeating:
+            fire(self.b, ident=self.ident)
+            time.sleep(REPEAT_EVERY)
 
     def hold(self):
-        self.fired = True
-        fire(self.binding["hold"], self.entry, "hold")
+        self.done = True
+        fire(self.b["hold"], self.entry, "hold", ident=self.ident + ":hold")
+
+    def press_again(self):
+        """A second press inside the double-tap window."""
+        if not self.waiting:
+            return False
+        self.tap_timer.cancel()
+        self.waiting, self.done = False, True
+        _bg(self.b["double"], self.entry, "double", ident=self.ident + ":double")
+        return True
 
     def release(self):
-        self.timer.cancel()
-        if not self.fired and self.binding.get("type"):
-            threading.Thread(target=fire, args=(self.binding, self.entry), daemon=True).start()
+        """True while the press still waits for a possible second tap."""
+        if self.hold_timer:
+            self.hold_timer.cancel()
+        if self.repeating:
+            self.repeating = False
+            return False
+        if self.done:
+            return False
+        if (self.b.get("double") or {}).get("type"):
+            self.waiting = True
+            self.tap_timer = threading.Timer(DOUBLE_SECONDS, self.single)
+            self.tap_timer.start()
+            return True
+        self.single()
+        return False
+
+    def single(self):
+        self.waiting, self.done = False, True
+        if self.b.get("type"):
+            _bg(self.b, self.entry, ident=self.ident)
+
+
+def needs_press(binding):
+    return bool((binding.get("hold") or {}).get("type") or (binding.get("double") or {}).get("type")
+                or (binding.get("repeat") and binding.get("type")))
 
 
 def change_device(cfg, match):
@@ -173,22 +258,31 @@ def capture_loop():
             held.add(key_id)
             continue
 
+        if up and key_id == state.get("layer_key"):
+            state["layer"] = state["layer_key"] = None
         binding = find_binding(cfg, key_id)
         with lock:
             if up:
                 held.discard(key_id)
-                if key_id in presses:
-                    presses.pop(key_id).release()
+                p = presses.get(key_id)
+                if p and not p.release():
+                    presses.pop(key_id, None)
             elif key_id not in held:
                 held.add(key_id)
                 state["last_key"] = key_id
                 state["last_seq"] += 1
-                entry = {"key": key_id, "t": time.time(), "profile": active_profile(cfg)["name"]}
-                state["recent"] = (state["recent"] + [entry])[-200:]
-                if binding and (binding.get("hold") or {}).get("type"):
-                    presses[key_id] = Press(binding, entry)
-                elif binding and binding.get("type"):
-                    threading.Thread(target=fire, args=(binding, entry), daemon=True).start()
+                p = presses.get(key_id)
+                if not (p and p.press_again()):
+                    ident = f"{active_profile(cfg)['id']}:{key_id}"
+                    entry = {"key": key_id, "t": time.time(), "profile": active_profile(cfg)["name"]}
+                    state["recent"] = (state["recent"] + [entry])[-200:]
+                    if binding and binding.get("type") == "layer":
+                        state["layer"], state["layer_key"] = str(binding.get("value") or "2"), key_id
+                        entry.update(action=binding.get("label") or "", type="layer", kind="tap", ok=True)
+                    elif binding and needs_press(binding):
+                        presses[key_id] = Press(binding, entry, ident)
+                    elif binding and binding.get("type"):
+                        _bg(binding, entry, ident=ident)
             state["down"] = sorted(held)
         if not binding and cfg.get("passthrough_unbound", True):
             driver.send(ctx, device, stroke)

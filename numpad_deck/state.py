@@ -58,7 +58,8 @@ state = {
     "config": None,
     "connected": False, "hwid": "", "driver": "ok",
     "last_key": None, "last_seq": 0, "recent": [], "down": [], "last_error": None,
-    "paused": False, "identify": False, "learn": None, "device_changed": None,
+    "paused": False, "identify": False, "learn": None, "device_changed": None, "layer": None, "layer_key": None, "toggles": [],
+    "update": None,
     "app": "", "recent_apps": [], "manual_profile": "standard", "active_profile": "standard",
 }
 lock = threading.Lock()
@@ -107,12 +108,33 @@ def active_profile(cfg):
 
 
 def has_action(binding):
-    return bool(binding and (binding.get("type") or (binding.get("hold") or {}).get("type")))
+    return bool(binding and (binding.get("type") or (binding.get("hold") or {}).get("type")
+                             or (binding.get("double") or {}).get("type")))
 
 
 def find_binding(cfg, key_id):
-    b = active_profile(cfg)["bindings"].get(key_id)
-    return b if has_action(b) else cfg["profiles"][0]["bindings"].get(key_id)
+    active, standard = active_profile(cfg), cfg["profiles"][0]
+    layer = state.get("layer")
+    if layer:
+        # A held layer key: its layer wins, free keys fall through to the normal layout.
+        for p in (active, standard):
+            b = p.get("layers", {}).get(layer, {}).get(key_id)
+            if has_action(b):
+                return b
+    b = active["bindings"].get(key_id)
+    return b if has_action(b) else standard["bindings"].get(key_id)
+
+
+SLOT_LEGENDS = {"num": "Num", "div": "/", "mul": "*", "sub": "-", "add": "+", "enter": "Enter", "dot": ","}
+
+
+def legend(cfg, key_id):
+    if cfg.get("layout") == "free":
+        return cfg.get("key_names", {}).get(key_id) or "#" + key_id
+    for slot, code in NUMPAD_SLOTS.items():
+        if cfg.get("keymap", {}).get(slot, code) == key_id:
+            return SLOT_LEGENDS.get(slot, slot)
+    return "#" + key_id
 
 
 def switch_profile(value):
