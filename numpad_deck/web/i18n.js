@@ -11,7 +11,7 @@ window.I18N = {
     "dev.driverMissing": "Interception-Treiber fehlt. Installieren und neu starten.",
 
     "keys.dragHint": "Zieh Aktionen von rechts auf eine Taste.",
-    "lib.title": "Aktionen", "lib.search": "Aktionen suchen", "lib.dragTip": "Auf eine Taste ziehen oder anklicken, um sie der gewählten Taste zu geben",
+    "lib.title": "Aktionen", "lib.search": "Suchen…", "lib.dragTip": "Auf eine Taste ziehen oder anklicken, um sie der gewählten Taste zu geben",
     "lib.pickKey": "Wähl zuerst eine Taste aus.", "lib.notConnected": "Noch nicht verbunden.", "lib.copied": "Kopiert. Mit Strg+V auf einer anderen Taste einfügen.", "lib.pasted": "Eingefügt.",
     "lib.cat.general": "Allgemein", "lib.cat.media": "Medien", "lib.cat.windows": "Windows & Profile", "lib.cat.discord": "Discord", "lib.cat.homeassistant": "Home Assistant", "lib.cat.obs": "OBS Studio",
     "lib.playPause": "Play / Pause", "lib.next": "Nächster Titel", "lib.prev": "Vorheriger Titel", "lib.volUp": "Lauter", "lib.volDown": "Leiser", "lib.volMute": "Ton aus/an",
@@ -123,7 +123,7 @@ window.I18N = {
     "dev.driverMissing": "Interception driver missing. Install it and restart.",
 
     "keys.dragHint": "Drag actions from the right onto a key.",
-    "lib.title": "Actions", "lib.search": "Search actions", "lib.dragTip": "Drag onto a key, or click to give it to the selected key",
+    "lib.title": "Actions", "lib.search": "Search…", "lib.dragTip": "Drag onto a key, or click to give it to the selected key",
     "lib.pickKey": "Select a key first.", "lib.notConnected": "Not connected yet.", "lib.copied": "Copied. Paste on another key with Ctrl+V.", "lib.pasted": "Pasted.",
     "lib.cat.general": "General", "lib.cat.media": "Media", "lib.cat.windows": "Windows & profiles", "lib.cat.discord": "Discord", "lib.cat.homeassistant": "Home Assistant", "lib.cat.obs": "OBS Studio",
     "lib.playPause": "Play / pause", "lib.next": "Next track", "lib.prev": "Previous track", "lib.volUp": "Volume up", "lib.volDown": "Volume down", "lib.volMute": "Mute / unmute",

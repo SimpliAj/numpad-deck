@@ -467,11 +467,10 @@
   .act-sum b { display: block; }
   .act-sum small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #f-types { margin-top: 12px; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 2px; scrollbar-width: none; flex: none; }
+  .lib-filter { display: flex; gap: 8px; }
+  .lib-filter .search { flex: 1; min-width: 0; }
+  .lib-filter select { width: auto; max-width: 46%; flex: none; }
   .lib-head { flex: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip-f { flex: none; border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
-  .chip-f[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
   .lib-head { padding-bottom: 0; }
   .lib-head .search { margin-bottom: 0; }
   .lib-list { border-top: 1px solid var(--border); margin-top: 10px; }
@@ -580,9 +579,11 @@
         <aside class="card library">
           <div class="lib-head">
             <h2 data-i18n="lib.title"></h2>
-            <div class="search"><svg><use href="#i-search"/></svg><input id="lib-search" autocomplete="off"></div>
+            <div class="lib-filter">
+              <div class="search"><svg><use href="#i-search"/></svg><input id="lib-search" autocomplete="off"></div>
+              <select id="lib-cat" aria-label="Kategorie"></select>
+            </div>
           </div>
-          <div class="chips" id="lib-chips"></div>
           <div class="lib-list" id="library"></div>
         </aside>
         <section class="card inspector" id="editor"></section>
@@ -1227,13 +1228,13 @@ function renderLibrary() {
   const host = $("library");
   const scroll = host.scrollTop;
   const cats = libraryItems();
-  $("lib-chips").replaceChildren(...[{ id: "all" }, ...cats].map(c => {
-    const b = document.createElement("button");
-    b.className = "chip-f"; b.setAttribute("aria-pressed", c.id === libCat);
-    b.textContent = c.id === "all" ? t("lib.all") : t("lib.cat." + c.id);
-    b.onclick = () => { libCat = c.id; store("libCat", libCat); host.scrollTop = 0; renderLibrary(); };
-    return b;
-  }));
+  if (libCat !== "all" && !cats.some(c => c.id === libCat)) libCat = "all";
+  const sel = $("lib-cat");
+  const opts = [["all", t("lib.all")], ...cats.map(c => [c.id, t("lib.cat." + c.id)])];
+  const sig = opts.map(o => o.join("=")).join("|");
+  if (sel.dataset.sig !== sig) { sel.dataset.sig = sig; sel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); }
+  sel.value = libCat;
+  sel.onchange = () => { libCat = sel.value; store("libCat", libCat); host.scrollTop = 0; renderLibrary(); };
   host.innerHTML = "";
   for (const cat of cats.filter(c => q || libCat === "all" || c.id === libCat)) {
     const items = q ? cat.items.filter(it => (it.name + " " + it.sub).toLowerCase().includes(q)) : cat.items;
