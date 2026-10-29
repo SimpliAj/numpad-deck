@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Numpad Deck</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="/i18n.js"></script>
+<style>
+  :root {
+    --bg: #131a21;
+    --side: #0f151b;
+    --surface: #1a232c;
+    --surface-2: #212c37;
+    --border: #2a3643;
+    --text: #e6ebf0;
+    --muted: #8a98a6;
+    --faint: #5f6d7b;
+    --accent: #f2b544;
+    --accent-ink: #2a2110;
+    --accent-soft: rgba(242, 181, 68, .14);
+    --green: #5fc97a;
+    --green-soft: rgba(95, 201, 122, .14);
+    --red: #ec6f5f;
+    --red-soft: rgba(236, 111, 95, .14);
+    --cap: #dfe4ea;
+    --cap-edge: #a8b2bd;
+    --cap-ink: #26303a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    --k: 78px;
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f5f8;
+    --side: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f5f7f9;
+    --border: #e1e6ec;
+    --text: #17202a;
+    --muted: #5d6a77;
+    --faint: #93a0ad;
+    --accent: #d08a14;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(208, 138, 20, .12);
+    --green: #23944a;
+    --green-soft: rgba(35, 148, 74, .1);
+    --red: #c9402d;
+    --red-soft: rgba(201, 64, 45, .1);
+    --cap: #ffffff;
+    --cap-edge: #c3ccd5;
+    --cap-ink: #26303a;
+    --shadow: 0 1px 2px rgba(16, 24, 32, .06), 0 1px 1px rgba(16, 24, 32, .04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 Manrope, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Shell ---------- */
+  .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  aside {
+    background: var(--side); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 18px 14px; position: sticky; top: 0; height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; font-weight: 800; font-size: 16px; letter-spacing: -.01em; }
+  .mark { width: 28px; height: 28px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 5px; flex: none; }
+  .mark i { border-radius: 1.5px; background: var(--faint); }
+  .mark i:first-child { background: var(--accent); }
+  nav { display: grid; gap: 2px; }
+  .nav {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+    color: var(--muted); text-decoration: none; font-weight: 600;
+  }
+  .nav svg { width: 18px; height: 18px; flex: none; }
+  .nav:hover { background: var(--surface-2); color: var(--text); }
+  .nav[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
+  .nav[aria-current="page"] svg { color: var(--accent); }
+  .nav .count { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .device { margin-top: auto; border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface); }
+  .device b { display: block; font-size: 13px; margin-top: 8px; }
+  .device small { color: var(--muted); font-size: 12px; display: block; overflow-wrap: anywhere; }
+
+  .content { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 18px 32px; border-bottom: 1px solid var(--border); background: var(--surface);
+    position: sticky; top: 0; z-index: 3;
+  }
+  .topbar h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: -.01em; }
+  .topbar p { margin: 0; color: var(--muted); font-size: 13px; }
+  .topbar .titles { margin-right: auto; min-width: 0; }
+  .topbar .mobile-brand { display: none; }
+  .page { padding: 28px 32px 48px; max-width: 1180px; width: 100%; }
+
+  /* ---------- Controls ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); font-weight: 600; cursor: pointer; white-space: nowrap;
+    box-shadow: var(--shadow); min-height: 36px;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.ghost { box-shadow: none; background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn.danger { color: var(--red); }
+  .btn.rec { border-color: var(--red); color: var(--red); }
+  .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  select, input:not([type=checkbox]) {
+    width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); min-height: 38px;
+    background: var(--surface); color: var(--text); font: 14px Manrope, sans-serif;
+  }
+  .select-wrap { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .select-wrap select { width: auto; }
+  label.field { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.ok { background: var(--green-soft); color: var(--green); }
+  .badge.off { background: var(--red-soft); color: var(--red); }
+  .badge.warn { background: var(--accent-soft); color: var(--accent); }
+  .badge.plain { background: var(--surface-2); color: var(--muted); }
+  .badge.plain::before { display: none; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+  .card-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .card-head h2 { font-size: 15px; margin: 0; font-weight: 700; }
+  .card-head p { margin: 0; color: var(--muted); font-size: 13px; }
+  .card-head .titles { margin-right: auto; min-width: 0; flex: 1 1 160px; }
+  .card-body { padding: 20px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: var(--surface-2); }
+  .seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+  /* ---------- Keys page ---------- */
+  .keys-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab {
+    border: 1px solid transparent; background: transparent; border-radius: 8px; cursor: pointer;
+    padding: 6px 11px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab:hover { background: var(--surface-2); color: var(--text); }
+  .tab[aria-selected="true"] { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+
+  .pad {
+    display: grid; grid-template-columns: repeat(4, var(--k)); grid-auto-rows: var(--k); gap: 10px;
+    padding: 16px; background: var(--surface-2); border-radius: 18px; border: 1px solid var(--border); width: max-content;
+  }
+  .pad.paused .key:not(.light) { opacity: .45; }
+  .key {
+    position: relative; border: 0; border-radius: 11px; cursor: pointer;
+    background: var(--cap); color: var(--cap-ink); font-size: 20px; font-weight: 700;
+    box-shadow: inset 0 -5px 0 var(--cap-edge), 0 1px 2px rgba(0,0,0,.12); padding: 7px 8px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+    transition: transform 60ms, box-shadow 60ms; text-align: left; overflow: hidden; min-width: 0;
+  }
+  .key small { font-size: 10.5px; font-weight: 700; line-height: 1.2; opacity: .65; max-width: 100%; overflow-wrap: anywhere; }
+  .key small i { display: block; font-style: normal; opacity: .7; font-weight: 600; }
+  .key.bound small { opacity: 1; }
+  .key.bound::after {
+    content: ""; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  }
+  .key.inherited small { opacity: .5; font-style: italic; }
+  .key.inherited::after { opacity: .35; }
+  .key.on { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 -5px 0 rgba(0,0,0,.18); }
+  .key.on::after { background: var(--accent-ink); }
+  .key.sel { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .key.down { transform: translateY(3px); box-shadow: inset 0 -2px 0 var(--cap-edge), 0 0 0 4px var(--accent-soft), 0 0 20px var(--accent); }
+  .key.light { background: transparent; color: var(--faint); box-shadow: inset 0 0 0 2px var(--border); cursor: default; }
+  .tall { grid-row: span 2; }
+  .wide { grid-column: span 2; }
+  .extra { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .extra .key { width: var(--k); height: 56px; font-size: 14px; }
+  .legend { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 14px 0 0; font-size: 12.5px; color: var(--muted); max-width: calc(var(--k) * 4 + 62px); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--cap); box-shadow: inset 0 -2px 0 var(--cap-edge); position: relative; }
+  .sw.b::after { content: ""; position: absolute; top: 2px; right: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .sw.o { background: var(--accent); box-shadow: none; }
+  .sw.l { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border); }
+
+  .editor { position: sticky; top: 92px; }
+  .editor .empty { padding: 40px 24px; text-align: center; color: var(--muted); }
+  .editor .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+  .keycap-mini {
+    width: 38px; height: 38px; border-radius: 9px; background: var(--cap); color: var(--cap-ink);
+    box-shadow: inset 0 -3px 0 var(--cap-edge); display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none;
+  }
+  .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+  .type {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 10px; cursor: pointer;
+    padding: 10px 11px; text-align: left; font-weight: 700; display: flex; gap: 9px; align-items: flex-start; min-width: 0;
+  }
+  .type:hover { background: var(--surface-2); }
+  .type svg { width: 18px; height: 18px; flex: none; color: var(--muted); margin-top: 1px; }
+  .type span { min-width: 0; }
+  .type span small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+  .type[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .type[aria-pressed="true"] svg { color: var(--accent); }
+  .choices { display: grid; gap: 8px; margin-top: 16px; }
+  .choices .type { font-weight: 600; justify-content: space-between; align-items: center; }
+  .choices .group { font-size: 12px; font-weight: 700; color: var(--muted); margin: 6px 0 -2px; }
+  .with-btn { display: flex; gap: 8px; }
+  .with-btn select { width: auto; flex: none; }
+  .slot-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; }
+  .slot-bar small { color: var(--muted); }
+  .form-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid var(--border); }
+  .form-foot .spacer { margin-left: auto; }
+  .msg { font-size: 13px; color: var(--green); margin: 0; }
+  .msg.err { color: var(--red); }
+
+  /* ---------- Tables / lists ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 700; color: var(--muted); padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+  td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tr.selected td { background: var(--accent-soft); }
+  tbody.click tr { cursor: pointer; }
+  tbody.click tr:hover td { background: var(--surface-2); }
+  td .name { font-weight: 700; }
+  td .actions { display: flex; gap: 4px; justify-content: flex-end; }
+  td.muted, .muted { color: var(--muted); }
+  .apps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .app {
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 6px; cursor: pointer;
+    padding: 3px 9px; font-size: 12.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center;
+  }
+  .app.on { background: var(--accent-soft); border-color: var(--accent); }
+  .app.static { cursor: default; }
+  .stack { display: grid; gap: 24px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .kpi { padding: 16px 20px; }
+  .kpi small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+  .kpi b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  .bars { display: grid; gap: 10px; }
+  .bar { display: grid; grid-template-columns: minmax(64px, 140px) minmax(0, 1fr) 36px; gap: 12px; align-items: center; font-weight: 600; }
+  .bar .track { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .bar span:last-child { text-align: right; color: var(--muted); }
+  .kbd { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--cap); color: var(--cap-ink); box-shadow: inset 0 -2px 0 var(--cap-edge); font-weight: 800; font-size: 12px; }
+  .empty-row { padding: 40px 20px; text-align: center; color: var(--muted); }
+
+  /* ---------- Settings / integrations ---------- */
+  .setting { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 16px 20px; }
+  .setting + .setting { border-top: 1px solid var(--border); }
+  .setting b { display: block; }
+  .setting small { color: var(--muted); font-size: 13px; }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; }
+  .switch input { opacity: 0; position: absolute; inset: 0; margin: 0; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; border-radius: 999px; background: var(--border); pointer-events: none; transition: background 120ms; }
+  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 120ms; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .switch input:checked + i { background: var(--accent); }
+  .switch input:checked + i::after { transform: translateX(18px); }
+  .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .integ-logo { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; color: #fff; flex: none; }
+  .integ-logo svg { width: 20px; height: 20px; }
+  details.setup > summary { list-style: none; cursor: pointer; padding: 14px 20px; border-top: 1px solid var(--border); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  details.setup > summary::-webkit-details-marker { display: none; }
+  details.setup > summary svg { width: 16px; height: 16px; transition: transform 150ms; }
+  details.setup[open] > summary svg { transform: rotate(180deg); }
+  details.setup .card-body { padding-top: 0; }
+  .steps { margin: 0; padding-left: 20px; color: var(--muted); }
+  .steps li { margin: 6px 0; }
+  .steps code, code { color: var(--text); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+  a { color: var(--accent); }
+  .stat { display: flex; gap: 12px 32px; flex-wrap: wrap; }
+  .stat div small { display: block; color: var(--muted); font-size: 12px; }
+  .stat div b { font-size: 15px; overflow-wrap: anywhere; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1080px) { .keys-grid, .two { grid-template-columns: 1fr; } .editor { position: static; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    :root { --k: calc((100vw - 32px - 32px - 30px) / 4); }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .topbar .select-wrap, #discord-badge { display: none !important; }
+    aside {
+      position: fixed; inset: auto 0 0 0; height: auto; z-index: 5; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      border-right: 0; border-top: 1px solid var(--border); flex-direction: row;
+    }
+    aside .brand, aside .device { display: none; }
+    nav { grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+    .nav { flex-direction: column; gap: 3px; padding: 6px 2px; font-size: 11px; text-align: center; }
+    .nav .count { display: none; }
+    .topbar { padding: 12px 16px; gap: 10px; }
+    .topbar .mobile-brand { display: grid; }
+    .topbar p, .select-wrap > span { display: none; }
+    .topbar h1 { font-size: 17px; }
+    #pause span { display: none; }
+    .page { padding: 16px 16px 96px; }
+    .pad { padding: 12px; gap: 8px; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .key { font-size: 18px; padding: 6px 7px 10px; }
+    .card-body, .card-head, .form-foot, .setting { padding-left: 16px; padding-right: 16px; }
+    .kpis { gap: 10px; }
+    .kpi b { font-size: 22px; }
+    table.resp thead { display: none; }
+    table.resp, table.resp tbody, table.resp tr, table.resp td { display: block; width: 100%; }
+    table.resp tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    table.resp td { padding: 2px 0; border: 0; }
+    table.resp td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: 12px; }
+    td .actions { justify-content: flex-start; margin-top: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .key, .switch i, .switch i::after, details.setup > summary svg { transition: none; } }
+
+  /* ---------- 0.0.1 additions ---------- */
+  .banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .banner.err { background: var(--red-soft); color: var(--red); border: 1px solid var(--red); }
+  .banner.info { background: var(--accent-soft); border: 1px solid var(--accent); }
+  .banner .grow { flex: 1 1 200px; min-width: 0; }
+  .onboard { text-align: center; padding: 48px 24px; }
+  .onboard h2 { font-size: 20px; margin: 0 0 8px; }
+  .onboard p { color: var(--muted); max-width: 460px; margin: 0 auto 20px; }
+  .free-grid { display: grid; grid-template-columns: repeat(4, var(--k)); grid-auto-rows: var(--k); gap: 10px; padding: 16px; background: var(--surface-2);
+    border-radius: 18px; border: 1px solid var(--border); width: max-content; }
+  .free-grid .add { border: 2px dashed var(--border); background: transparent; border-radius: 11px; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 12px; display: grid; place-items: center; padding: 6px; text-align: center; }
+  .free-grid .add.wait { border-color: var(--accent); color: var(--accent); }
+  .steps-list { display: grid; gap: 8px; margin-top: 4px; }
+  .step { display: grid; grid-template-columns: 26px 150px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .step .n { font-weight: 800; color: var(--muted); text-align: center; }
+  .step .ctl { display: flex; gap: 2px; }
+  .step .ctl button { width: 30px; height: 30px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+  .step .ctl button:hover { background: var(--surface); color: var(--text); }
+  .step .ctl svg { width: 15px; height: 15px; }
+  .step.delay .n { color: var(--accent); }
+  .ms { display: flex; align-items: center; gap: 6px; }
+  .ms input { width: 110px; }
+  .row-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .kb-list { display: grid; gap: 8px; }
+  .kb { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap; }
+  .kb.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .kb .grow { flex: 1 1 200px; min-width: 0; }
+  .kb small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .found { display: grid; gap: 8px; margin-top: 12px; }
+  .wizard { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent); margin-top: 14px; flex-wrap: wrap; }
+  .wizard b { font-size: 16px; }
+  .wizard .grow { flex: 1 1 160px; }
+  .learn-mark { box-shadow: 0 0 0 3px var(--accent) !important; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--accent-soft) !important; } }
+  /* Integrations list */
+  .integ-list { display: grid; gap: 12px; max-width: 900px; }
+  .integ-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; flex-wrap: wrap; }
+  .integ-head .titles { flex: 1 1 220px; min-width: 0; }
+  .integ-head h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; margin: 0; font-weight: 700; }
+  .integ-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .integ-actions { display: flex; gap: 8px; align-items: center; }
+  .integ-body { border-top: 1px solid var(--border); padding: 20px; display: grid; gap: 16px; }
+  .integ-body .steps { margin: 0; }
+  .integ-body label.field { margin-top: 0; }
+  .integ .chev { transition: transform 150ms; }
+  .integ.open .chev { transform: rotate(180deg); }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .form-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .form-row .hint { margin: 0; flex: 1 1 220px; }
+  .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .radio-list { display: grid; gap: 8px; }
+  .radio { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--surface); text-align: left; width: 100%; }
+  .radio:hover { background: var(--surface-2); }
+  .radio::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--faint); flex: none; box-sizing: border-box; }
+  .radio[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .radio[aria-checked="true"]::before { border: 5px solid var(--accent); }
+  .radio span { min-width: 0; }
+  .radio small { display: block; color: var(--muted); font-size: 12px; }
+  details.more > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  @media (max-width: 760px) {
+    .free-grid { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 12px; gap: 8px; }
+    .step { grid-template-columns: 22px minmax(0, 1fr) auto; }
+    .step > :nth-child(3) { grid-column: 1 / -1; }
+    .form-grid { grid-template-columns: 1fr; }
+    .integ-actions { width: 100%; }
+    .integ-actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .learn-mark { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-keys" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 4 4-4 4M12 16h7"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-stack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="5" rx="1.5"/><rect x="4" y="11" width="16" height="5" rx="1.5"/><path d="M8 20h8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside>
+    <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Numpad Deck</div>
+    <nav>
+      <a class="nav" href="#tasten" data-page="tasten"><svg><use href="#i-keys"/></svg><span data-i18n="nav.keys"></span></a>
+      <a class="nav" href="#aktivitaet" data-page="aktivitaet"><svg><use href="#i-pulse"/></svg><span data-i18n="nav.activity"></span><span class="count" id="nav-count"></span></a>
+      <a class="nav" href="#profile" data-page="profile"><svg><use href="#i-layers"/></svg><span data-i18n="nav.profiles"></span></a>
+      <a class="nav" href="#integrationen" data-page="integrationen"><svg><use href="#i-plug"/></svg><span data-i18n="nav.integrations"></span></a>
+      <a class="nav" href="#einstellungen" data-page="einstellungen"><svg><use href="#i-gear"/></svg><span data-i18n="nav.settings"></span></a>
+    </nav>
+    <div class="device">
+      <span class="badge off" id="dev-badge"></span>
+      <b id="dev-name" data-i18n="dev.label"></b>
+      <small id="dev-id"></small>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <span class="mark mobile-brand"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <div class="titles"><h1 id="page-title"></h1><p id="page-sub"></p></div>
+      <span class="badge plain" id="discord-badge" hidden></span>
+      <label class="select-wrap"><span data-i18n="top.profile"></span><select id="active-select"></select></label>
+      <button class="btn" id="pause"></button>
+    </header>
+
+    <!-- Keys -->
+    <main class="page" data-view="tasten">
+      <div class="banner err" id="err-banner" hidden><span class="grow" id="err-text"></span><button class="btn ghost" id="err-dismiss" data-i18n="err.dismiss"></button></div>
+      <section class="card onboard" id="onboard" hidden>
+        <h2 data-i18n="onb.title"></h2>
+        <p data-i18n="onb.text"></p>
+        <button class="btn primary" id="onb-identify"><svg><use href="#i-search"/></svg><span data-i18n="onb.identify"></span></button>
+        <p class="hint" id="onb-wait" hidden data-i18n="onb.waiting" style="margin-top:14px"></p>
+      </section>
+      <div class="keys-grid" id="keys-grid">
+        <section class="card">
+          <div class="card-head">
+            <div class="titles"><h2 data-i18n="keys.title"></h2><p data-i18n="keys.sub"></p></div>
+          </div>
+          <div class="card-body">
+            <div class="tabs" id="tabs" role="tablist"></div>
+            <div id="pad"></div>
+            <div class="legend">
+              <span><i class="sw b"></i><span data-i18n="keys.legendBound"></span></span>
+              <span><i class="sw o"></i><span data-i18n="keys.legendOn"></span></span>
+            </div>
+          </div>
+        </section>
+        <section class="card editor" id="editor"></section>
+      </div>
+    </main>
+
+    <!-- Activity -->
+    <main class="page" data-view="aktivitaet" hidden>
+      <div class="stack">
+        <div class="kpis">
+          <div class="card kpi"><small data-i18n="act.presses"></small><b id="k-presses">0</b></div>
+          <div class="card kpi"><small data-i18n="act.actions"></small><b id="k-actions">0</b></div>
+          <div class="card kpi"><small data-i18n="act.errors"></small><b id="k-errors">0</b></div>
+          <div class="card kpi"><small data-i18n="act.top"></small><b id="k-top">–</b></div>
+        </div>
+        <div class="two">
+          <section class="card">
+            <div class="card-head"><div class="titles"><h2 data-i18n="act.log"></h2><p data-i18n="act.logSub"></p></div>
+              <div class="seg" role="group"><button data-filter="all" aria-pressed="true" data-i18n="act.all"></button><button data-filter="actions" data-i18n="act.onlyActions"></button><button data-filter="errors" data-i18n="act.onlyErrors"></button></div>
+            </div>
+            <table class="resp"><thead><tr><th data-i18n="act.time"></th><th data-i18n="act.key"></th><th data-i18n="act.action"></th><th data-i18n="act.profile"></th></tr></thead><tbody id="log"></tbody></table>
+          </section>
+          <section class="card">
+            <div class="card-head"><div class="titles"><h2 data-i18n="act.topTitle"></h2><p data-i18n="act.topSub"></p></div></div>
+            <div class="card-body"><div class="bars" id="bars"></div></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Profiles -->
+    <main class="page" data-view="profile" hidden>
+      <div class="stack">
+        <section class="card">
+          <div class="card-head">
+            <div class="titles"><h2 data-i18n="prof.title"></h2><p data-i18n="prof.sub"></p></div>
+            <button class="btn primary" id="p-add"><svg><use href="#i-plus"/></svg><span data-i18n="prof.new"></span></button>
+          </div>
+          <table class="resp">
+            <thead><tr><th data-i18n="prof.name"></th><th data-i18n="prof.auto"></th><th data-i18n="prof.count"></th><th data-i18n="prof.status"></th><th></th></tr></thead>
+            <tbody id="p-rows" class="click"></tbody>
+          </table>
+        </section>
+        <section class="card" id="p-detail"></section>
+      </div>
+    </main>
+
+    <!-- Integrations -->
+    <main class="page" data-view="integrationen" hidden>
+      <div class="integ-list">
+        <section class="card integ" id="i-discord">
+          <div class="integ-head">
+            <div class="integ-logo" style="background:#5865f2"><svg><use href="#i-mic"/></svg></div>
+            <div class="titles"><h2>Discord <span class="badge" id="d-badge"></span></h2><p></p></div>
+            <div class="integ-actions"><button class="btn" data-toggle="i-discord"><span></span><svg class="chev"><use href="#i-chev"/></svg></button></div>
+          </div>
+          <div class="integ-body" hidden>
+            <ol class="steps">
+              <li data-i18n-html="int.discord.s1"></li><li data-i18n-html="int.discord.s2"></li>
+              <li data-i18n="int.discord.s3"></li><li data-i18n="int.discord.s4"></li>
+            </ol>
+            <div class="form-grid">
+              <div><label class="field" for="d-id">Client ID</label><input id="d-id" autocomplete="off"></div>
+              <div><label class="field" for="d-secret">Client Secret</label><input id="d-secret" type="password" autocomplete="off"></div>
+            </div>
+            <div class="form-row"><button class="btn primary" id="d-save" data-i18n="int.connect"></button><span class="hint" id="d-hint" data-i18n="int.localOnly"></span></div>
+          </div>
+        </section>
+
+        <section class="card integ" id="i-ha">
+          <div class="integ-head">
+            <div class="integ-logo" style="background:#18bcf2"><svg><use href="#i-home"/></svg></div>
+            <div class="titles"><h2>Home Assistant <span class="badge" id="ha-badge"></span></h2><p></p></div>
+            <div class="integ-actions">
+              <a class="btn ghost" id="ha-open" target="_blank" rel="noopener" style="text-decoration:none" hidden><svg><use href="#i-open"/></svg><span data-i18n="int.ha.open"></span></a>
+              <button class="btn" data-toggle="i-ha"><span></span><svg class="chev"><use href="#i-chev"/></svg></button>
+            </div>
+          </div>
+          <div class="integ-body" hidden>
+            <div class="sub-head"><b data-i18n="int.ha.server"></b><button class="btn ghost" id="ha-discover"><svg><use href="#i-refresh"/></svg><span data-i18n="int.ha.search"></span></button></div>
+            <div class="radio-list" id="ha-found"></div>
+            <div><label class="field" for="ha-in-url" data-i18n="int.ha.other"></label>
+              <input id="ha-in-url" placeholder="http://homeassistant.local:8123" autocomplete="off"></div>
+            <div class="form-row"><button class="btn primary" id="ha-login" data-i18n="int.ha.login"></button><span class="hint" data-i18n="int.ha.loginHint"></span></div>
+            <details class="more">
+              <summary data-i18n="int.ha.tokenAlt"></summary>
+              <div class="form-grid" style="margin-top:12px">
+                <div><label class="field" for="ha-in-token" data-i18n="int.ha.token"></label><input id="ha-in-token" type="password" autocomplete="off"></div>
+                <div class="form-row" style="align-self:end"><button class="btn" id="ha-save" data-i18n="int.connect"></button></div>
+              </div>
+              <p class="hint" data-i18n="int.ha.tokenHint"></p>
+            </details>
+          </div>
+        </section>
+
+        <section class="card integ" id="i-obs">
+          <div class="integ-head">
+            <div class="integ-logo" style="background:#302e31"><svg><use href="#i-rec"/></svg></div>
+            <div class="titles"><h2>OBS Studio <span class="badge" id="obs-badge"></span></h2><p></p></div>
+            <div class="integ-actions"><button class="btn" data-toggle="i-obs"><span></span><svg class="chev"><use href="#i-chev"/></svg></button></div>
+          </div>
+          <div class="integ-body" hidden>
+            <ol class="steps"><li data-i18n="int.obs.s1"></li><li data-i18n="int.obs.s2"></li><li data-i18n="int.obs.s3"></li></ol>
+            <div class="form-grid">
+              <div><label class="field" for="obs-in-url" data-i18n="int.ha.address"></label><input id="obs-in-url" placeholder="ws://127.0.0.1:4455" autocomplete="off"></div>
+              <div><label class="field" for="obs-in-pw" data-i18n="int.obs.password"></label><input id="obs-in-pw" type="password" autocomplete="off"></div>
+            </div>
+            <div class="form-row"><button class="btn primary" id="obs-save" data-i18n="int.connect"></button><span class="hint" data-i18n="int.localOnly"></span></div>
+          </div>
+        </section>
+
+        <section class="card integ">
+          <div class="integ-head">
+            <div class="integ-logo" style="background:#6b7a89"><svg><use href="#i-link"/></svg></div>
+            <div class="titles"><h2>Webhooks <span class="badge ok" data-i18n="int.webhook.always"></span></h2><p data-i18n="int.webhook.text"></p></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Settings -->
+    <main class="page" data-view="einstellungen" hidden>
+      <div class="stack">
+        <section class="card">
+          <div class="card-head"><div class="titles"><h2 data-i18n="set.device"></h2><p data-i18n="set.deviceHint"></p></div>
+            <button class="btn" id="s-identify"><svg><use href="#i-search"/></svg><span data-i18n="set.identify"></span></button></div>
+          <div class="card-body">
+            <p class="hint" id="s-identify-wait" hidden data-i18n="onb.waiting" style="margin:0 0 12px"></p>
+            <label class="field" style="margin-top:0" data-i18n="set.keyboards"></label>
+            <div class="kb-list" id="kb-list"></div>
+          </div>
+          <div class="setting" style="border-top:1px solid var(--border)">
+            <span><b data-i18n="set.layout"></b><small data-i18n="set.layoutHint"></small></span>
+            <div class="seg" role="group"><button data-layout="numpad" data-i18n="set.layout.numpad"></button><button data-layout="free" data-i18n="set.layout.free"></button></div>
+          </div>
+          <div class="setting" id="learn-row">
+            <span><b data-i18n="set.learnAll"></b><small data-i18n="set.learnAllHint"></small></span>
+            <div class="row-btns" style="margin:0"><button class="btn ghost" id="s-reset-map" data-i18n="set.resetMap"></button><button class="btn" id="s-learn-all" data-i18n="set.learnAll"></button></div>
+          </div>
+          <div class="card-body" id="wizard-wrap" hidden style="padding-top:0"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><div class="titles"><h2 data-i18n="set.general"></h2></div></div>
+          <div class="setting">
+            <span><b data-i18n="set.autostart"></b><small data-i18n="set.autostartHint"></small></span>
+            <label class="switch"><input type="checkbox" id="s-auto"><i></i></label>
+          </div>
+          <div class="setting">
+            <span><b data-i18n="set.passthrough"></b><small data-i18n="set.passthroughHint"></small></span>
+            <label class="switch"><input type="checkbox" id="s-pass"><i></i></label>
+          </div>
+          <div class="setting">
+            <span><b data-i18n="set.language"></b><small data-i18n="set.languageHint"></small></span>
+            <select id="s-lang" style="width:auto"></select>
+          </div>
+          <div class="setting">
+            <span><b data-i18n="set.theme"></b><small data-i18n="set.themeHint"></small></span>
+            <div class="seg" role="group"><button data-theme-set="light" data-i18n="set.light"></button><button data-theme-set="dark" data-i18n="set.dark"></button></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><div class="titles"><h2 data-i18n="set.about"></h2></div></div>
+          <div class="card-body">
+            <div class="stat">
+              <div><small data-i18n="set.version"></small><b id="s-version">–</b></div>
+              <div><small data-i18n="set.driver"></small><b id="s-driver">–</b></div>
+              <div><small data-i18n="set.hwid"></small><b id="s-hwid">–</b></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ---------- i18n ---------- */
+let lang = "de";
+const t = (key, p = {}) => {
+  let s = (I18N[lang] || I18N.en)[key] ?? I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(p)) s = s.split(`{${k}}`).join(v);
+  return s;
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const HTML_PARAMS = {
+  "int.discord.s1": { link: `<a href="https://discord.com/developers/applications" target="_blank" rel="noopener">discord.com/developers/applications</a>` },
+  "int.discord.s2": { code: "<code>http://127.0.0.1</code>" },
+};
+function applyI18n() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = esc(t(el.dataset.i18nHtml)).replace(/\{(\w+)\}/g, (_, k) => HTML_PARAMS[el.dataset.i18nHtml]?.[k] ?? ""));
+}
+function pickLang(cfgLang) {
+  if (cfgLang && I18N[cfgLang]) return cfgLang;
+  const nav = (navigator.language || "en").slice(0, 2);
+  return I18N[nav] ? nav : "en";
+}
+const fmtErr = e => e ? t("err." + e.code, e) : "";
+const fmtStatus = s => t("status." + s) === "status." + s ? s : t("status." + s);
+
+/* ---------- constants ---------- */
+const NUMPAD = [
+  ["num", "Num"], ["div", "/"], ["mul", "*"], ["sub", "−"],
+  ["7", "7"], ["8", "8"], ["9", "9"], ["add", "+", "tall"],
+  ["4", "4"], ["5", "5"], ["6", "6"],
+  ["1", "1"], ["2", "2"], ["3", "3"], ["enter", "Enter", "tall"],
+  ["0", "0", "wide"], ["dot", ","],
+];
+const TYPES = ["hotkey", "multi", "discord", "homeassistant", "obs", "run", "text", "webhook", "system", "profile", "cmd"];
+const ICONS = { hotkey: "i-command", multi: "i-stack", discord: "i-mic", homeassistant: "i-home", obs: "i-rec", run: "i-open", text: "i-text",
+  webhook: "i-link", system: "i-win", profile: "i-swap", cmd: "i-term", delay: "i-clock" };
+const STEP_TYPES = ["hotkey", "discord", "homeassistant", "obs", "run", "text", "webhook", "system", "profile", "cmd", "delay"];
+let haList = {}, obsInfo = null;
+const CHOICES = {
+  system: () => ({ lock: t("ch.lock"), monitor_off: t("ch.monitor_off") }),
+  discord: () => ({ mute: t("ch.mute"), deafen: t("ch.deafen") }),
+  profile: () => Object.fromEntries([["_next", t("ch.next")], ...cfg.profiles.map(p => [p.id, t("ch.toProfile", { p: p.name })])]),
+  homeassistant: () => Object.fromEntries(Object.entries(haList).sort((a, b) => a[1].name.localeCompare(b[1].name))
+    .map(([id, e]) => [id, `${e.name} (${haState[id] ?? e.state})`])),
+  obs: () => Object.fromEntries([["record", t("ch.record")], ["stream", t("ch.stream")],
+    ...(obsInfo?.scenes || []).map(s => ["scene:" + s, t("ch.scene", { n: s })]), ...(obsInfo?.inputs || []).map(i => ["mute:" + i, t("ch.muteInput", { n: i })])]),
+};
+const choicesFor = type => CHOICES[type]?.();
+const KEYNAMES = {
+  Control: "ctrl", Shift: "shift", Alt: "alt", Meta: "win", Enter: "enter", Escape: "esc", Tab: "tab", " ": "space",
+  Backspace: "backspace", Delete: "delete", Insert: "insert", Home: "home", End: "end", PageUp: "pgup", PageDown: "pgdn",
+  ArrowLeft: "left", ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", PrintScreen: "printscreen",
+  AudioVolumeMute: "volume_mute", AudioVolumeDown: "volume_down", AudioVolumeUp: "volume_up",
+  MediaTrackNext: "media_next", MediaTrackPrevious: "media_prev", MediaStop: "media_stop", MediaPlayPause: "media_play_pause",
+};
+const PAGES = { tasten: "keys", aktivitaet: "activity", profile: "profiles", integrationen: "integrations", einstellungen: "settings" };
+
+/* ---------- state ---------- */
+let cfg = null, S = null, selected = null, slot = "tap", dirty = false, lastSeq = 0, voice = {}, paused = false;
+let editing = "standard", activeProfile = "standard", recentApps = [], detailProfile = null, haState = {}, logFilter = "all", lastLogSig = "";
+let wizard = null, learnTarget = null;
+const $ = id => document.getElementById(id);
+const std = () => cfg.profiles[0];
+const prof = () => cfg.profiles.find(p => p.id === editing) || std();
+const byId = id => cfg.profiles.find(p => p.id === id);
+const hasAction = b => !!(b && (b.type || b.hold?.type));
+const effective = code => { const b = prof().bindings[code]; return hasAction(b) ? b : std().bindings[code]; };
+const codeOf = s => cfg.keymap[s] || S.slots[s];
+const slotOf = code => NUMPAD.find(([s]) => codeOf(s) === code);
+const legendOf = code => cfg.layout === "free" ? (cfg.key_names[code] || "#" + code) : (slotOf(code)?.[1] || cfg.key_names[code] || "#" + code);
+const nameOf = code => { const b = effective(code); return (b && (b.label || (typeof b.value === "string" && b.type && b.value))) || legendOf(code); };
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const view = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "tasten";
+const isOn = b => !!b && ((b.type === "discord" && voice[b.value === "deafen" ? "deaf" : "mute"]) || (b.type === "homeassistant" && haState[b.value] === "on"));
+const clock = ts => new Date(ts * 1000).toLocaleTimeString(lang === "de" ? "de-DE" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+/* ---------- theme & routing ---------- */
+function applyTheme(th) {
+  document.documentElement.dataset.theme = th;
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === th));
+  store("theme", th);
+}
+applyTheme(load("theme") || "dark");
+document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => applyTheme(b.dataset.themeSet));
+
+function route() {
+  const page = view();
+  document.querySelectorAll("[data-view]").forEach(v => v.hidden = v.dataset.view !== page);
+  document.querySelectorAll(".nav").forEach(n => n.dataset.page === page ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+  $("page-title").textContent = t("nav." + PAGES[page]);
+  $("page-sub").textContent = t("page." + PAGES[page]);
+  if (!cfg) return;
+  if (page === "profile") renderProfilesPage();
+  if (page === "aktivitaet") lastLogSig = "";
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+function setLanguage(l) {
+  lang = l;
+  applyI18n();
+  route();
+  if (!cfg) return;
+  renderPad();
+  selected ? select(selected, true) : emptyEditor();
+  lastLogSig = "";
+  if (view() === "profile") renderProfilesPage();
+}
+
+/* ---------- header, banner, settings ---------- */
+$("pause").onclick = () => post("/api/app", { paused: !paused });
+$("active-select").onchange = e => post("/api/app", { profile: e.target.value });
+$("s-auto").onchange = e => post("/api/app", { autostart: e.target.checked });
+$("s-pass").onchange = e => { cfg.passthrough_unbound = e.target.checked; save(); };
+$("err-dismiss").onclick = () => post("/api/app", { clear_error: true });
+$("onb-identify").onclick = $("s-identify").onclick = () => post("/api/app", { identify: !S.identify });
+$("s-lang").onchange = e => { cfg.language = e.target.value; save(); setLanguage(pickLang(cfg.language)); };
+document.querySelectorAll("[data-layout]").forEach(b => b.onclick = () => { cfg.layout = b.dataset.layout; selected = null; save().then(emptyEditor); });
+document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => {
+  logFilter = b.dataset.filter; lastLogSig = "";
+  document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+$("s-reset-map").onclick = () => { cfg.keymap = {}; save(); };
+$("s-learn-all").onclick = () => { wizard = { i: 0 }; learnStep(); };
+
+function learnStep() {
+  if (!wizard) return;
+  if (wizard.i >= NUMPAD.length) { wizard = null; renderWizard(t("set.learnDone")); return; }
+  post("/api/app", { learn: NUMPAD[wizard.i][0] });
+  renderWizard();
+}
+function renderWizard(done) {
+  const w = $("wizard-wrap");
+  w.hidden = !wizard && !done;
+  if (done) { w.innerHTML = `<div class="wizard"><b class="grow">${esc(done)}</b></div>`; setTimeout(() => { if (!wizard) w.hidden = true; }, 2500); return; }
+  if (!wizard) return;
+  w.innerHTML = `<div class="wizard"><span class="grow">${esc(t("set.learnNow", { k: "" }))}<b>${esc(NUMPAD[wizard.i][1])}</b> <span class="muted">(${wizard.i + 1}/${NUMPAD.length})</span></span>
+    <button class="btn ghost" id="wz-skip">${esc(t("set.learnSkip"))}</button><button class="btn ghost" id="wz-stop">${esc(t("set.learnStop"))}</button></div>`;
+  $("wz-skip").onclick = () => { wizard.i++; learnStep(); };
+  $("wz-stop").onclick = () => { wizard = null; post("/api/app", { learn: null }); renderWizard(); };
+}
+
+/* ---------- integrations ---------- */
+$("d-save").onclick = async () => {
+  const client_id = $("d-id").value.trim(), client_secret = $("d-secret").value.trim();
+  if (!client_id || !client_secret) { $("d-hint").textContent = t("int.discord.missing"); return; }
+  await post("/api/discord", { client_id, client_secret });
+  $("d-secret").value = "";
+  $("d-hint").textContent = t("int.discord.wait");
+};
+let haFound = null, haPick = "";
+function renderFound() {
+  const box = $("ha-found");
+  if (haFound === null) { box.innerHTML = `<p class="hint" style="margin:0">${esc(t("int.ha.searching"))}</p>`; return; }
+  if (!haFound.length) { box.innerHTML = `<p class="hint" style="margin:0">${esc(t("int.ha.notFound"))}</p>`; return; }
+  box.innerHTML = haFound.map(x => `<button class="radio" role="radio" aria-checked="${x.url === haPick}" data-url="${esc(x.url)}"><span><b>${esc(x.name)}</b><small>${esc(x.url)}${x.version ? " · " + esc(x.version) : ""}</small></span></button>`).join("");
+  box.querySelectorAll("[data-url]").forEach(b => b.onclick = () => { haPick = b.dataset.url; $("ha-in-url").value = ""; renderFound(); });
+}
+async function haSearch() {
+  haFound = null; renderFound();
+  $("ha-discover").disabled = true;
+  try { haFound = await (await fetch("/api/ha/discover")).json(); } catch (e) { haFound = []; }
+  $("ha-discover").disabled = false;
+  if (!haPick && haFound.length) haPick = (haFound.find(x => x.url === S?.integrations.homeassistant.url) || haFound[0]).url;
+  renderFound();
+}
+$("ha-discover").onclick = haSearch;
+$("ha-in-url").oninput = () => { haPick = ""; if (haFound) renderFound(); };
+async function haLogin(url) {
+  const win = window.open("about:blank", "ha-login", "width=520,height=720");
+  const r = await (await fetch("/api/ha/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) })).json();
+  win ? (win.location = r.url) : (location.href = r.url);
+}
+$("ha-login").onclick = () => { const url = $("ha-in-url").value.trim() || haPick; if (!url) return $("ha-in-url").focus(); haLogin(url); };
+document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
+  const card = $(b.dataset.toggle), body = card.querySelector(".integ-body");
+  body.hidden = !body.hidden;
+  card.classList.toggle("open", !body.hidden);
+  if (!body.hidden && card.id === "i-ha" && haFound === null) haSearch();
+});
+$("ha-save").onclick = async () => {
+  const url = $("ha-in-url").value.trim() || haPick, token = $("ha-in-token").value.trim();
+  if (!url) return $("ha-in-url").focus();
+  if (!token) return $("ha-in-token").focus();
+  await post("/api/integration", { name: "homeassistant", url, token });
+  $("ha-in-token").value = "";
+};
+$("obs-save").onclick = async () => {
+  await post("/api/integration", { name: "obs", url: $("obs-in-url").value.trim(), password: $("obs-in-pw").value });
+  $("obs-in-pw").value = "";
+  setTimeout(loadObs, 1500);
+};
+async function loadHa() { try { haList = await (await fetch("/api/ha/entities")).json(); } catch (e) {} }
+async function loadObs() { try { const r = await fetch("/api/obs/info"); obsInfo = r.ok ? await r.json() : null; } catch (e) { obsInfo = null; } }
+
+/* ---------- keys page ---------- */
+function keyEl(code, legend, cls, slotName) {
+  const b = document.createElement("button");
+  b.className = "key " + (cls || "");
+  b.dataset.code = code;
+  if (slotName) b.dataset.slot = slotName;
+  b.innerHTML = `<span></span><small></small>`;
+  b.firstChild.textContent = legend;
+  b.onclick = () => select(code, true);
+  return b;
+}
+
+function renderTabs() {
+  $("tabs").replaceChildren(...cfg.profiles.map(p => {
+    const tb = document.createElement("button");
+    tb.className = "tab"; tb.setAttribute("role", "tab"); tb.setAttribute("aria-selected", p.id === editing);
+    tb.innerHTML = `<span class="dot ${p.id === activeProfile ? "on" : ""}"></span>${esc(p.name)}`;
+    tb.title = p.id === activeProfile ? t("prof.activeNow") : t("prof.pick");
+    tb.onclick = () => { editing = p.id; selected = null; dirty = false; renderPad(); emptyEditor(); };
+    return tb;
+  }));
+}
+
+function renderPad() {
+  renderTabs();
+  renderActiveSelect();
+  const pad = $("pad");
+  if (cfg.layout === "free") {
+    pad.className = "free-grid";
+    const add = document.createElement("button");
+    add.className = "add" + (S.learn === "_new" ? " wait" : "");
+    add.textContent = S.learn === "_new" ? t("keys.addKeyWait") : "+ " + t("keys.addKey");
+    add.onclick = () => post("/api/app", { learn: S.learn === "_new" ? null : "_new" });
+    pad.replaceChildren(...cfg.keys.map(code => keyEl(code, cfg.key_names[code] || "#" + code)), add);
+  } else {
+    pad.className = "pad";
+    pad.replaceChildren(...NUMPAD.map(([s, l, c]) => keyEl(codeOf(s), l, c, s)));
+  }
+  paintKeys([]);
+}
+
+function paintKeys(down) {
+  document.querySelectorAll("#pad .key").forEach(k => {
+    const code = k.dataset.code;
+    const b = effective(code), own = prof().bindings[code];
+    k.classList.toggle("bound", hasAction(b));
+    k.classList.toggle("inherited", hasAction(b) && !hasAction(own));
+    k.classList.toggle("sel", code === selected);
+    k.classList.toggle("down", down.includes(code));
+    k.classList.toggle("on", isOn(b));
+    k.classList.toggle("learn-mark", !!S.learn && S.learn === k.dataset.slot);
+    const small = k.querySelector("small");
+    const text = b?.type ? (b.label || (b.type === "multi" ? t("multi.summary", { n: (b.value || []).length }) : b.value)) : "";
+    const hold = b?.hold?.type ? t("act.long") + ": " + (b.hold.label || (typeof b.hold.value === "string" ? b.hold.value : t("type." + b.hold.type))) : "";
+    if (small.dataset.t !== text + "|" + hold) {
+      small.dataset.t = text + "|" + hold;
+      small.innerHTML = esc(text) + (hold ? `<i>${esc(hold)}</i>` : "");
+    }
+  });
+}
+
+function emptyEditor() {
+  $("editor").innerHTML = `<div class="empty"><b>${esc(t("ed.empty"))}</b>${esc(t("ed.emptyHint"))}</div>`;
+}
+
+function valueControl(type, value, onChange) {
+  // One input for a single action value: a picker for fixed choices, otherwise a text field.
+  const ch = choicesFor(type);
+  if (type === "delay") {
+    const w = document.createElement("div"); w.className = "ms";
+    w.innerHTML = `<input type="number" min="0" max="10000" step="50"><span class="muted">${esc(t("type.delay.unit"))}</span>`;
+    w.firstChild.value = value || 250;
+    w.firstChild.oninput = e => onChange(e.target.value);
+    onChange(w.firstChild.value);
+    return w;
+  }
+  if (ch) {
+    const sel = document.createElement("select");
+    const entries = Object.entries(ch);
+    sel.innerHTML = entries.length ? entries.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("") : `<option value="">${esc(t("ed.nothing"))}</option>`;
+    sel.value = value in ch ? value : entries[0]?.[0] ?? "";
+    sel.onchange = e => onChange(e.target.value);
+    onChange(sel.value);
+    return sel;
+  }
+  const inp = document.createElement("input");
+  inp.value = typeof value === "string" ? value : "";
+  inp.placeholder = type === "webhook" ? "https://…" : type === "hotkey" ? "ctrl+shift+m" : "";
+  inp.oninput = e => onChange(e.target.value);
+  return inp;
+}
+
+function renderSteps(steps, host, markDirty) {
+  host.innerHTML = "";
+  if (!steps.length) host.innerHTML = `<p class="hint" style="margin:0">${esc(t("multi.empty"))}</p>`;
+  steps.forEach((st, i) => {
+    const row = document.createElement("div");
+    row.className = "step" + (st.type === "delay" ? " delay" : "");
+    row.innerHTML = `<span class="n">${i + 1}</span><select>${STEP_TYPES.map(ty => `<option value="${ty}">${esc(t("type." + ty))}</option>`).join("")}</select><div></div>
+      <div class="ctl"><button title="${esc(t("multi.up"))}"><svg><use href="#i-up"/></svg></button><button title="${esc(t("multi.down"))}" style="transform:rotate(180deg)"><svg><use href="#i-up"/></svg></button><button title="${esc(t("multi.remove"))}"><svg><use href="#i-x"/></svg></button></div>`;
+    const [typeSel, slotDiv, ctl] = [row.children[1], row.children[2], row.children[3]];
+    typeSel.value = st.type;
+    typeSel.onchange = async () => {
+      st.type = typeSel.value; st.value = ""; markDirty();
+      if (st.type === "homeassistant" && !Object.keys(haList).length) await loadHa();
+      if (st.type === "obs" && !obsInfo) await loadObs();
+      renderSteps(steps, host, markDirty);
+    };
+    slotDiv.append(valueControl(st.type, st.value, v => { if (st.value !== v) { st.value = v; } }));
+    slotDiv.oninput = slotDiv.onchange = markDirty;
+    const [up, down, rm] = ctl.children;
+    up.onclick = () => { if (i) { [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; markDirty(); renderSteps(steps, host, markDirty); } };
+    down.onclick = () => { if (i < steps.length - 1) { [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; markDirty(); renderSteps(steps, host, markDirty); } };
+    rm.onclick = () => { steps.splice(i, 1); markDirty(); renderSteps(steps, host, markDirty); };
+    host.append(row);
+  });
+}
+
+function select(code, manual) {
+  if (dirty && !manual) return;
+  if (selected !== code) slot = "tap";
+  selected = code; dirty = false;
+  const full = prof().bindings[code] || {};
+  const b = (slot === "hold" ? full.hold : full) || {};
+  const inherited = !hasAction(full) && prof() !== std() && std().bindings[code];
+  let type = b.type || "hotkey";
+  let steps = type === "multi" ? JSON.parse(JSON.stringify(b.value || [])) : [];
+  if (type === "homeassistant" || steps.some(s => s.type === "homeassistant")) loadHa();
+  if ((type === "obs" || steps.some(s => s.type === "obs")) && !obsInfo) loadObs().then(() => { if (selected === code && !dirty) select(code, true); });
+  const slotInfo = slotOf(code), isFree = cfg.layout === "free";
+  const ed = $("editor");
+  ed.innerHTML = `
+    <div class="card-head">
+      <div class="keycap-mini">${esc(legendOf(code))}</div>
+      <div class="titles"><h2>${esc(t("ed.key", { k: legendOf(code) }))}</h2><p id="f-sub"></p></div>
+      <span class="badge ${hasAction(full) ? "ok" : "plain"}">${esc(hasAction(full) ? t("ed.bound") : t("ed.free"))}</span>
+    </div>
+    <div class="slot-bar">
+      <div class="seg" role="group">
+        <button data-slot="tap" aria-pressed="${slot === "tap"}">${esc(t("ed.tap"))}</button>
+        <button data-slot="hold" aria-pressed="${slot === "hold"}">${esc(t("ed.hold"))}${full.hold?.type ? " •" : ""}</button>
+      </div>
+      <small>${esc(slot === "hold" ? t("ed.holdHint") : t("ed.tapHint"))}</small>
+    </div>
+    <div class="card-body">
+      <label class="field" style="margin-top:0">${esc(t("ed.action"))}</label>
+      <div class="types" role="group">${TYPES.map(v =>
+        `<button class="type" data-type="${v}"><svg><use href="#${ICONS[v]}"/></svg><span>${esc(t("type." + v))}<small>${esc(t("type." + v + ".s"))}</small></span></button>`).join("")}</div>
+      <label class="field" id="f-value-label">${esc(t("ed.what"))}</label>
+      <div class="with-btn" id="f-value-row"><select id="f-method"><option>GET</option><option>POST</option></select><div id="f-value-slot" style="flex:1;min-width:0"></div><button class="btn" id="b-rec">${esc(t("ed.record"))}</button></div>
+      <div id="f-multi" hidden><div class="steps-list" id="f-steps"></div>
+        <div class="row-btns"><button class="btn" id="b-add-step"><svg><use href="#i-plus"/></svg>${esc(t("multi.add"))}</button><button class="btn" id="b-add-delay"><svg><use href="#i-clock"/></svg>${esc(t("multi.addDelay"))}</button></div></div>
+      <p class="hint" id="f-hint"></p>
+      <label class="field" for="f-label">${esc(t("ed.name"))}</label>
+      <input id="f-label" maxlength="24" placeholder="${esc(t("ed.namePh"))}">
+      ${isFree ? `<label class="field" for="f-keyname">${esc(t("ed.keyName"))}</label><input id="f-keyname" maxlength="10" placeholder="#${esc(code)}">` : ""}
+    </div>
+    <div class="form-foot">
+      <button class="btn primary" id="b-save">${esc(t("ed.save"))}</button>
+      <button class="btn" id="b-test">${esc(t("ed.test"))}</button>
+      <p class="msg" id="msg"></p>
+      <span class="spacer"></span>
+      ${slotInfo && !isFree ? `<button class="btn ghost" id="b-learn">${esc(t("ed.learn"))}</button>` : ""}
+      ${isFree ? `<button class="btn ghost danger" id="b-remove-key">${esc(t("ed.removeKey"))}</button>` : ""}
+      <button class="btn ghost danger" id="b-del">${esc(t("ed.delete"))}</button>
+    </div>`;
+  $("f-sub").textContent = t("ed.profile", { p: prof().name }) + (inherited ? t("ed.inherits", { a: inherited.label || inherited.value }) : "");
+  ed.querySelectorAll("[data-slot]").forEach(s => s.onclick = () => { slot = s.dataset.slot; select(code, true); });
+  $("f-label").value = b.label || "";
+  if (isFree) {
+    $("f-keyname").value = cfg.key_names[code] || "";
+    $("b-remove-key").onclick = () => { cfg.keys = cfg.keys.filter(k => k !== code); selected = null; save().then(emptyEditor); };
+  }
+  if ($("b-learn")) $("b-learn").onclick = () => { learnTarget = slotInfo[0]; post("/api/app", { learn: slotInfo[0] }); msg(t("ed.learnWait")); };
+  $("b-del").hidden = !b.type;
+
+  let raw = typeof b.value === "string" ? b.value : "";
+  if (type === "webhook" && /^(GET|POST) /.test(raw)) { $("f-method").value = raw.split(" ")[0]; raw = raw.slice(raw.indexOf(" ") + 1); }
+  let current = raw;
+  const markDirty = () => { dirty = true; };
+
+  const render = () => {
+    ed.querySelectorAll(".types .type").forEach(x => x.setAttribute("aria-pressed", x.dataset.type === type));
+    const multi = type === "multi";
+    $("f-multi").hidden = !multi;
+    $("f-value-row").hidden = multi;
+    $("f-value-label").textContent = multi ? t("multi.steps") : t("ed.what");
+    $("b-rec").hidden = type !== "hotkey";
+    $("f-method").hidden = type !== "webhook";
+    if (multi) renderSteps(steps, $("f-steps"), markDirty);
+    else $("f-value-slot").replaceChildren(valueControl(type, current, v => { current = v; }));
+    let hint = t("type." + type + ".h");
+    if (type === "homeassistant" && !Object.keys(haList).length) hint = t("ed.noHa");
+    if (type === "obs" && !obsInfo) hint += " " + t("ed.obsLater");
+    $("f-hint").textContent = hint;
+  };
+  ed.querySelectorAll(".types .type").forEach(x => x.onclick = async () => {
+    type = x.dataset.type; current = ""; dirty = true;
+    if (type === "homeassistant" && !Object.keys(haList).length) await loadHa();
+    if (type === "obs" && !obsInfo) await loadObs();
+    render();
+  });
+  render();
+  $("f-value-slot").oninput = $("f-value-slot").onchange = markDirty;
+  $("f-label").oninput = $("f-method").onchange = markDirty;
+  $("b-add-step").onclick = () => { steps.push({ type: "hotkey", value: "" }); markDirty(); renderSteps(steps, $("f-steps"), markDirty); };
+  $("b-add-delay").onclick = () => { steps.push({ type: "delay", value: 250 }); markDirty(); renderSteps(steps, $("f-steps"), markDirty); };
+
+  const value = () => {
+    if (type === "multi") return steps.filter(s => s.type === "delay" || String(s.value || "").trim());
+    const v = String(current || "").trim();
+    return type === "webhook" && v && $("f-method").value === "POST" ? "POST " + v : v;
+  };
+  const empty = v => Array.isArray(v) ? !v.length : !v;
+
+  $("b-rec").onclick = () => {
+    const btn = $("b-rec");
+    btn.textContent = t("ed.recording"); btn.classList.add("rec");
+    const onKey = e => {
+      e.preventDefault();
+      const name = KEYNAMES[e.key] || (/^F\d{1,2}$/.test(e.key) ? e.key.toLowerCase() : /^[a-z0-9]$/i.test(e.key) ? e.key.toLowerCase()
+        : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : /^Digit\d$/.test(e.code) ? e.code.slice(5) : null);
+      if (!name || ["ctrl", "shift", "alt", "win"].includes(name)) return;
+      const mods = [e.ctrlKey && "ctrl", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && "win"].filter(Boolean);
+      current = [...mods, name].join("+");
+      $("f-value-slot").querySelector("input").value = current;
+      dirty = true;
+      window.removeEventListener("keydown", onKey, true);
+      btn.textContent = t("ed.record"); btn.classList.remove("rec");
+    };
+    window.addEventListener("keydown", onKey, true);
+  };
+  const write = action => {
+    const cur = { ...(prof().bindings[code] || {}) };
+    if (slot === "hold") { if (action) cur.hold = action; else delete cur.hold; }
+    else { delete cur.type; delete cur.value; delete cur.label; if (action) Object.assign(cur, action); }
+    if (hasAction(cur)) prof().bindings[code] = cur; else delete prof().bindings[code];
+  };
+  $("b-save").onclick = () => {
+    if (isFree) { const n = $("f-keyname").value.trim(); if (n) cfg.key_names[code] = n; else delete cfg.key_names[code]; }
+    const v = value();
+    if (empty(v)) { if (isFree) { save().then(() => { select(code, true); msg(t("ed.saved")); }); return; } return msg(t("ed.needValue"), true); }
+    write({ label: $("f-label").value.trim(), type, value: v });
+    save().then(() => { select(code, true); msg(t("ed.saved")); });
+  };
+  $("b-del").onclick = () => { write(null); save().then(() => { select(code, true); msg(t("ed.deleted")); }); };
+  $("b-test").onclick = () => {
+    const v = value();
+    if (empty(v)) return msg(t("ed.needValue"), true);
+    post("/api/test", { action: { type, value: v, label: $("f-label").value.trim() } }).then(() => msg(t("ed.fired")));
+  };
+  paintKeys([]);
+}
+
+function msg(text, err) { const m = $("msg"); if (m) { m.textContent = text; m.className = "msg" + (err ? " err" : ""); } }
+
+/* ---------- activity ---------- */
+function renderActivity(log) {
+  const actions = log.filter(r => r.action !== undefined), errors = log.filter(r => r.ok === false);
+  const counts = {};
+  for (const r of log) counts[r.key] = (counts[r.key] || 0) + 1;
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  $("nav-count").textContent = log.length || "";
+  $("k-presses").textContent = log.length;
+  $("k-actions").textContent = actions.length;
+  $("k-errors").textContent = errors.length;
+  $("k-top").textContent = top.length ? nameOf(top[0][0]) : "–";
+
+  const sig = view() === "aktivitaet" ? log.length + logFilter + (log.at(-1)?.ok ?? "") + (log.at(-1)?.t ?? "") + lang : lastLogSig;
+  if (sig === lastLogSig) return;
+  lastLogSig = sig;
+
+  const rows = [...(logFilter === "actions" ? actions : logFilter === "errors" ? errors : log)].reverse();
+  $("log").innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td data-label="${esc(t("act.time"))}" class="muted" style="font-variant-numeric: tabular-nums">${clock(r.t)}</td>
+      <td><span class="kbd">${esc(legendOf(r.key))}</span></td>
+      <td data-label="${esc(t("act.action"))}">${r.action !== undefined ? `<b>${esc(r.action || t("type." + r.type))}</b>${r.kind === "hold" ? ` <span class="badge plain">${esc(t("act.long"))}</span>` : ""} <span class="muted">${esc(t("type." + r.type))}</span>${r.ok === false ? `<br><span class="badge off">${esc(fmtErr(r.error))}</span>` : ""}` : `<span class="muted">${esc(t("act.unbound"))}</span>`}</td>
+      <td data-label="${esc(t("act.profile"))}" class="muted">${esc(r.profile)}</td>
+    </tr>`).join("") : `<tr><td colspan="4" class="empty-row">${esc(logFilter === "errors" ? t("act.noErrors") : t("act.none"))}</td></tr>`;
+
+  const max = top[0]?.[1] || 1;
+  $("bars").innerHTML = top.length ? top.slice(0, 8).map(([k, n]) => `
+    <div class="bar"><span title="${esc(legendOf(k))}">${esc(nameOf(k))}</span><span class="track"><span class="fill" style="width:${(n / max) * 100}%; display:block"></span></span><span>${n}</span></div>`).join("")
+    : `<p class="hint" style="margin:0">${esc(t("act.noData"))}</p>`;
+}
+
+/* ---------- profiles ---------- */
+function renderActiveSelect() {
+  const sel = $("active-select");
+  if (document.activeElement === sel) return;
+  sel.innerHTML = cfg.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  sel.value = activeProfile;
+}
+
+$("p-add").onclick = () => {
+  const p = { id: "p" + Date.now(), name: t("prof.newName"), apps: [], bindings: {} };
+  cfg.profiles.push(p);
+  detailProfile = p.id;
+  save().then(() => { renderProfilesPage(); $("p-name")?.select(); });
+};
+
+function renderProfilesPage() {
+  $("p-rows").replaceChildren(...cfg.profiles.map((p, i) => {
+    const tr = document.createElement("tr");
+    const count = Object.values(p.bindings).filter(hasAction).length;
+    tr.className = p.id === detailProfile ? "selected" : "";
+    tr.innerHTML = `
+      <td><span class="name">${esc(p.name)}</span>${i === 0 ? ` <span class="badge plain">${esc(t("prof.standard"))}</span>` : ""}</td>
+      <td data-label="${esc(t("prof.auto"))}"><div class="apps" style="display:inline-flex">${i === 0 ? `<span class="muted">${esc(t("prof.everywhere"))}</span>` : p.apps.length ? p.apps.map(a => `<span class="app static">${esc(a)}</span>`).join("") : `<span class="muted">${esc(t("prof.manual"))}</span>`}</div></td>
+      <td data-label="${esc(t("prof.count"))}">${count}</td>
+      <td>${p.id === activeProfile ? `<span class="badge ok">${esc(t("prof.active"))}</span>` : `<span class="badge plain">${esc(t("prof.inactive"))}</span>`}</td>
+      <td><div class="actions"><button class="btn ghost" data-edit>${esc(t("prof.edit"))}</button></div></td>`;
+    tr.onclick = e => {
+      if (e.target.closest("[data-edit]")) { editing = p.id; selected = null; renderPad(); emptyEditor(); location.hash = "tasten"; return; }
+      detailProfile = p.id; renderProfilesPage();
+    };
+    return tr;
+  }));
+  renderProfileDetail();
+}
+
+function renderProfileDetail() {
+  const p = byId(detailProfile) || std(), isStd = p === std(), card = $("p-detail");
+  detailProfile = p.id;
+  card.innerHTML = `
+    <div class="card-head"><div class="titles"><h2>${esc(p.name)}</h2><p>${esc(isStd ? t("prof.base") : t("prof.settings"))}</p></div>
+      ${isStd ? "" : `<button class="btn ghost danger" id="p-del">${esc(t("prof.delete"))}</button>`}</div>
+    <div class="card-body">
+      <label class="field" for="p-name" style="margin-top:0">${esc(t("prof.name"))}</label>
+      <input id="p-name" maxlength="24">
+      ${isStd ? `<p class="hint">${esc(t("prof.baseHint"))}</p>` : `
+      <label class="field">${esc(t("prof.appsLabel"))}</label>
+      <div class="apps" id="p-apps"></div>
+      <label class="field">${esc(t("prof.recent"))}</label>
+      <div class="apps" id="p-recent"></div>
+      <p class="hint">${esc(t("prof.recentHint"))}</p>`}
+    </div>`;
+  $("p-name").value = p.name;
+  $("p-name").onchange = () => { p.name = $("p-name").value.trim() || p.name; save().then(renderProfilesPage); };
+  if (isStd) return;
+  const chip = (a, on, click) => {
+    const c = document.createElement("button"); c.className = "app" + (on ? " on" : "");
+    c.innerHTML = `${esc(a)}<span aria-hidden="true">${on ? "×" : "+"}</span>`;
+    c.title = on ? t("prof.removeApp") : t("prof.addApp");
+    c.onclick = () => click(a); return c;
+  };
+  $("p-apps").replaceChildren(...(p.apps.length ? p.apps.map(a => chip(a, true, a => { p.apps = p.apps.filter(x => x !== a); save().then(renderProfilesPage); }))
+    : [Object.assign(document.createElement("span"), { className: "hint", textContent: t("prof.noApps") })]));
+  $("p-recent").replaceChildren(...recentApps.filter(a => !p.apps.includes(a) && !["pythonw.exe", "numpaddeck.exe"].includes(a))
+    .map(a => chip(a, false, a => { p.apps.push(a); save().then(renderProfilesPage); })));
+  $("p-del").onclick = () => {
+    cfg.profiles = cfg.profiles.filter(x => x !== p);
+    if (editing === p.id) editing = std().id;
+    detailProfile = null;
+    save().then(renderProfilesPage);
+  };
+}
+
+/* ---------- data ---------- */
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+}
+
+async function save() {
+  try { await post("/api/config", cfg); dirty = false; renderPad(); }
+  catch (e) { msg(t("ed.saveFailed"), true); }
+}
+
+function setBadge(el, cls, text) { if (el.textContent !== text || !el.classList.contains(cls)) { el.className = "badge " + cls; el.textContent = text; } }
+function integCard(id, configured, line) {
+  const card = $(id), btn = card.querySelector("[data-toggle] span");
+  const label = configured ? t("int.manage") : t("int.setupBtn");
+  if (btn.textContent !== label) btn.textContent = label;
+  card.querySelector(".titles p").textContent = line;
+}
+
+function renderIntegrations(s) {
+  voice = s.discord;
+  const ok = voice.status === "connected";
+  setBadge($("d-badge"), ok ? "ok" : voice.configured ? "off" : "plain", ok ? t("int.connected") : voice.configured ? fmtStatus(voice.status) : t("int.notSetup"));
+  integCard("i-discord", voice.configured, ok
+    ? t("int.discord.line", { m: voice.mute ? t("int.discord.muted") : t("int.discord.on"), s: voice.deaf ? t("int.discord.deaf") : t("int.discord.on") })
+    : t("int.discord.sub"));
+  const db = $("discord-badge");
+  db.hidden = !ok;
+  if (ok) setBadge(db, voice.deaf || voice.mute ? "warn" : "ok", voice.deaf ? t("int.discord.badge.deaf") : voice.mute ? t("int.discord.badge.muted") : "Discord");
+
+  const ha = s.integrations.homeassistant, obs = s.integrations.obs;
+  const haOk = ha.status === "connected";
+  setBadge($("ha-badge"), haOk ? "ok" : ha.configured ? "off" : "plain", haOk ? t("int.connected") : ha.configured ? fmtStatus(ha.status) : t("int.notSetup"));
+  integCard("i-ha", ha.configured, haOk ? t("int.ha.line", { n: ha.count, u: ha.url }) : ha.configured ? ha.url : t("int.ha.sub"));
+  $("ha-open").hidden = !ha.url;
+  if (ha.url && $("ha-open").getAttribute("href") !== ha.url) $("ha-open").href = ha.url;
+
+  const obsOk = obs.status === "connected";
+  setBadge($("obs-badge"), obsOk ? "ok" : obs.status === "configured" ? "plain" : obs.configured ? "off" : "plain",
+    obsOk ? t("int.connected") : obs.status === "configured" ? t("int.obs.configured") : obs.configured ? fmtStatus(obs.status) : t("int.notSetup"));
+  integCard("i-obs", obs.configured, obs.configured ? obs.url : t("int.obs.sub"));
+  if (obs.url && !$("obs-in-url").value && document.activeElement !== $("obs-in-url")) $("obs-in-url").value = obs.url;
+}
+
+function renderDevice(s) {
+  const noDevice = !cfg.device;
+  $("onboard").hidden = !noDevice;
+  $("keys-grid").hidden = noDevice;
+  $("onb-wait").hidden = $("s-identify-wait").hidden = !s.identify;
+  const devCls = s.driver !== "ok" ? "off" : paused ? "warn" : s.connected ? "ok" : "off";
+  const devTxt = s.driver !== "ok" ? t("dev.error") : paused ? t("dev.paused") : s.connected ? t("dev.connected") : t("dev.disconnected");
+  setBadge($("dev-badge"), devCls, devTxt);
+  const mine = (s.keyboards || []).find(k => k.selected);
+  $("dev-name").textContent = mine?.name || t("dev.label");
+  $("dev-id").textContent = s.driver !== "ok" ? t("dev.driverMissing") : noDevice ? t("dev.none") : s.connected ? cfg.device : t("dev.notPlugged");
+  $("s-hwid").textContent = s.hwid || "–";
+  $("s-driver").textContent = s.driver === "ok" ? t("set.driverOk") : t("set.driverMissing");
+  $("s-version").textContent = s.version;
+  document.querySelectorAll("[data-layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.layout === cfg.layout));
+  $("learn-row").hidden = cfg.layout !== "numpad";
+
+  const kbSig = JSON.stringify(s.keyboards) + cfg.device + lang;
+  if ($("kb-list").dataset.sig !== kbSig) {
+    $("kb-list").dataset.sig = kbSig;
+    $("kb-list").innerHTML = (s.keyboards || []).map(k => `
+      <div class="kb ${k.selected ? "sel" : ""}"><span class="grow"><b>${esc(k.name || k.match)}</b><small>${esc(k.hwid)}</small></span>
+      ${k.selected ? `<span class="badge ok">${esc(t("set.inUse"))}</span>` : `<button class="btn" data-match="${esc(k.match)}">${esc(t("set.use"))}</button>`}</div>`).join("");
+    $("kb-list").querySelectorAll("[data-match]").forEach(b => b.onclick = () => { cfg.device = b.dataset.match; save(); });
+  }
+}
+
+async function poll() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    S = s;
+    const appsChanged = s.recent_apps.join() !== recentApps.join();
+    const activeChanged = s.active_profile !== activeProfile;
+    recentApps = s.recent_apps; activeProfile = s.active_profile; haState = s.ha;
+    if (!cfg) {
+      cfg = s.config;
+      $("s-lang").innerHTML = `<option value="">${esc(t("set.auto"))}</option>` + Object.entries(LANGUAGES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+      $("s-lang").value = cfg.language || "";
+      setLanguage(pickLang(cfg.language));
+      emptyEditor();
+      if (s.integrations.homeassistant.configured) loadHa();
+    } else {
+      // Server-side changes (device picked by key press, keys learned) flow back into the local copy.
+      const learnedChanged = JSON.stringify([s.config.device, s.config.keymap, s.config.keys]) !== JSON.stringify([cfg.device, cfg.keymap, cfg.keys]);
+      if (learnedChanged && !dirty) {
+        const learnedSlot = learnTarget && s.config.keymap[learnTarget] !== cfg.keymap[learnTarget];
+        Object.assign(cfg, { device: s.config.device, keymap: s.config.keymap, keys: s.config.keys });
+        renderPad();
+        if (learnedSlot) { const c = codeOf(learnTarget); learnTarget = null; select(c, true); msg(t("ed.learned", { c })); }
+      }
+      if (activeChanged) { renderTabs(); renderActiveSelect(); if (view() === "profile") renderProfilesPage(); }
+      if (appsChanged && view() === "profile" && !document.activeElement?.closest("#p-detail")) renderProfileDetail();
+    }
+    if (wizard && !s.learn && wizard.sent) { wizard.i++; wizard.sent = false; learnStep(); }
+    if (wizard && s.learn) wizard.sent = true;
+    const learnModeChanged = (s.learn || "") !== ($("pad").dataset.learn || "");
+    if (learnModeChanged) { $("pad").dataset.learn = s.learn || ""; renderPad(); }
+
+    paused = s.paused;
+    if ($("pause").dataset.p !== String(paused) + lang) {
+      $("pause").dataset.p = String(paused) + lang;
+      $("pause").innerHTML = paused ? `<svg><use href="#i-play"/></svg><span>${esc(t("top.resume"))}</span>` : `<svg><use href="#i-pause"/></svg><span>${esc(t("top.pause"))}</span>`;
+    }
+    $("pad").classList.toggle("paused", paused);
+    $("s-auto").checked = s.autostart;
+    $("s-pass").checked = cfg.passthrough_unbound !== false;
+
+    const err = s.last_error;
+    $("err-banner").hidden = !err;
+    if (err) $("err-text").textContent = t("err.banner", { a: err.action || "", e: fmtErr(err) });
+
+    renderDevice(s);
+    renderIntegrations(s);
+    renderActivity(s.recent);
+
+    if (s.last_seq !== lastSeq) {
+      const first = lastSeq === 0;
+      lastSeq = s.last_seq;
+      if (s.last_key && !first && view() === "tasten" && !s.learn) select(s.last_key, false);
+    }
+    paintKeys(s.down);
+  } catch (e) {
+    setBadge($("dev-badge"), "off", t("dev.appOff"));
+    $("dev-id").textContent = t("dev.appOffHint");
+  }
+  setTimeout(poll, 150);
+}
+applyI18n();
+route();
+poll();
+</script>
+</body>
+</html>

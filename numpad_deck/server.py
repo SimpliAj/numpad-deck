@@ -1,0 +1,125 @@
+"""Local dashboard: static files plus a small JSON API, reachable only from this PC."""
+import json
+import threading
+import time
+import urllib.error
+import urllib.parse
+from http.server import BaseHTTPRequestHandler
+
+from . import __version__, desktop, engine, paths
+from .integrations import homeassistant, obs
+from .integrations.discord import client as discord
+from .state import NUMPAD_SLOTS, lock, set_config, state, switch_profile
+
+ALLOWED_HOSTS = {f"127.0.0.1:{paths.PORT}", f"localhost:{paths.PORT}"}
+STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/i18n.js": ("i18n.js", "text/javascript; charset=utf-8"),
+          "/favicon.ico": ("numpad.ico", "image/x-icon")}
+
+CALLBACK_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Numpad Deck</title>
+<style>body{font:16px system-ui;background:#131a21;color:#e6ebf0;display:grid;place-items:center;height:100vh;margin:0}</style>
+</head><body><p>{text}</p><script>setTimeout(()=>window.close(),1500)</script></body></html>"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def _trusted(self):
+        if self.headers.get("Host") not in ALLOWED_HOSTS:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin.split("//", 1)[-1] in ALLOWED_HOSTS
+
+    def _send(self, body, content_type, code=200):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, code=200):
+        self._send(json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8", code)
+
+    def do_GET(self):
+        if not self._trusted():
+            return self._json({"error": "forbidden"}, 403)
+        path, _, query = self.path.partition("?")
+        if path in STATIC:
+            name, content_type = STATIC[path]
+            self._send((paths.WEB / name).read_bytes(), content_type)
+        elif path == "/api/state":
+            with lock:
+                body = {**state, "now": time.time(), "version": __version__, "slots": NUMPAD_SLOTS,
+                        "autostart": desktop.autostart_enabled(), "discord": discord.snapshot(),
+                        "integrations": {"homeassistant": homeassistant.snapshot(), "obs": obs.snapshot()},
+                        "ha": {e: v["state"] for e, v in homeassistant.entities.items()}}
+                self._json(body)
+        elif path == "/api/ha/entities":
+            self._json(homeassistant.entities)
+        elif path == "/api/ha/discover":
+            try:
+                self._json(homeassistant.discover())
+            except OSError:
+                self._json([])
+        elif path == "/api/obs/info":
+            try:
+                self._json(obs.info())
+            except Exception:
+                self._json({"error": obs.status}, 502)
+        elif path == "/ha/callback":
+            params = dict(urllib.parse.parse_qsl(query))
+            try:
+                ok = homeassistant.finish_login(params.get("state", ""), params.get("code", ""))
+            except (OSError, urllib.error.HTTPError, KeyError):
+                ok = False
+            text = ("Home Assistant connected. You can close this window. / Home Assistant verbunden."
+                    if ok else "Login failed. / Anmeldung fehlgeschlagen.")
+            self._send(CALLBACK_PAGE.replace("{text}", text).encode(), "text/html; charset=utf-8")
+        else:
+            self._json({"error": "not found"}, 404)
+
+    def do_POST(self):
+        if not self._trusted() or self.headers.get("Content-Type") != "application/json":
+            return self._json({"error": "forbidden"}, 403)
+        data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        if self.path == "/api/config":
+            set_config(data)
+            state["last_error"] = None
+            self._json({"ok": True})
+        elif self.path == "/api/test":
+            threading.Thread(target=engine.fire, args=(data["action"],), daemon=True).start()
+            self._json({"ok": True})
+        elif self.path == "/api/app":
+            if "paused" in data:
+                state["paused"] = bool(data["paused"])
+            if "autostart" in data:
+                desktop.set_autostart(bool(data["autostart"]))
+            if "profile" in data:
+                switch_profile(data["profile"])
+            if "identify" in data:
+                state["identify"] = bool(data["identify"])
+            if "learn" in data:
+                state["learn"] = data["learn"] or None
+            if "clear_error" in data:
+                state["last_error"] = None
+            self._json({"ok": True})
+        elif self.path == "/api/ha/login":
+            self._json({"url": homeassistant.login_url(data["url"])})
+        elif self.path == "/api/integration":
+            name = data.get("name")
+            if name == "homeassistant":
+                homeassistant.save_token(data["url"], data["token"])
+            elif name == "obs":
+                obs.save(data.get("url", ""), data.get("password", ""))
+                threading.Thread(target=obs.check, daemon=True).start()
+            else:
+                return self._json({"error": "unknown"}, 400)
+            self._json({"ok": True})
+        elif self.path == "/api/discord":
+            discord.save_creds({"client_id": data["client_id"].strip(), "client_secret": data["client_secret"].strip()})
+            discord.status = "connecting"
+            threading.Thread(target=discord.connect, daemon=True).start()
+            self._json({"ok": True})
+        else:
+            self._json({"error": "not found"}, 404)
