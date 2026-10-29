@@ -1,5 +1,6 @@
 """Local dashboard: static files plus a small JSON API, reachable only from this PC."""
 import json
+import os
 import re
 import threading
 import time
@@ -7,7 +8,7 @@ import urllib.error
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
-from . import __version__, audio, desktop, engine, icons, paths, streamdeck_import
+from . import REPO, __version__, audio, desktop, engine, icons, paths, streamdeck_import
 from .errors import ActionError
 from .integrations import homeassistant, obs
 from .integrations.discord import client as discord
@@ -15,7 +16,7 @@ from .state import NUMPAD_SLOTS, lock, set_config, state, switch_profile
 
 ALLOWED_HOSTS = {f"127.0.0.1:{paths.PORT}", f"localhost:{paths.PORT}"}
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/i18n.js": ("i18n.js", "text/javascript; charset=utf-8"),
-          "/favicon.ico": ("numpad.ico", "image/x-icon")}
+          "/favicon.ico": ("numpad.ico", "image/x-icon"), "/logo.svg": ("logo.svg", "image/svg+xml")}
 
 CALLBACK_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Numpad Deck</title>
 <style>body{font:16px system-ui;background:#131a21;color:#e6ebf0;display:grid;place-items:center;height:100vh;margin:0}</style>
@@ -52,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send((paths.WEB / name).read_bytes(), content_type)
         elif path == "/api/state":
             with lock:
-                body = {**state, "now": time.time(), "version": __version__, "slots": NUMPAD_SLOTS,
+                body = {**state, "now": time.time(), "version": __version__, "repo": REPO, "data_dir": str(paths.DATA), "slots": NUMPAD_SLOTS,
                         "autostart": desktop.autostart_enabled(), "discord": discord.snapshot(),
                         "integrations": {"homeassistant": homeassistant.snapshot(), "obs": obs.snapshot()},
                         "ha": {e: v["state"] for e, v in homeassistant.entities.items()}}
@@ -134,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
                 state["identify"] = bool(data["identify"])
             if "learn" in data:
                 state["learn"] = data["learn"] or None
+            if data.get("open_data"):
+                os.startfile(paths.DATA)
             if "clear_error" in data:
                 state["last_error"] = None
             self._json({"ok": True})

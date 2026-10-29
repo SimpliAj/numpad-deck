@@ -7,9 +7,8 @@ import winreg
 from pathlib import Path
 
 import pystray
-from PIL import Image, ImageDraw
 
-from . import paths
+from . import logo, paths
 from .state import state, switch_profile
 
 DASHBOARD = f"http://127.0.0.1:{paths.PORT}"
@@ -72,14 +71,7 @@ def set_autostart(on):
 
 
 def tray_image():
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((4, 4, 60, 60), 12, fill=(35, 48, 61))
-    for x in range(3):
-        for y in range(3):
-            fill = (242, 181, 68) if (x, y) == (0, 0) else (217, 222, 229)
-            d.rounded_rectangle((10 + x * 16, 10 + y * 16, 22 + x * 16, 22 + y * 16), 3, fill=fill)
-    return img
+    return logo.image(64)
 
 
 def run_tray():

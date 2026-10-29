@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Numpad Deck</title>
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico">
 <script src="/i18n.js"></script>
 <style>
   @font-face { font-family: Manrope; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/manrope-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
@@ -70,6 +71,7 @@
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 5px; flex: none; }
   .mark i { border-radius: 1.5px; background: var(--faint); }
   .mark i:first-child { background: var(--accent); }
+  .logo { width: 30px; height: 30px; flex: none; }
   nav { display: grid; gap: 2px; }
   .nav {
     display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
@@ -527,7 +529,7 @@
 
 <div class="shell">
   <aside>
-    <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Numpad Deck</div>
+    <div class="brand"><img class="logo" src="/logo.svg" alt="">Numpad Deck</div>
     <nav>
       <a class="nav" href="#tasten" data-page="tasten"><svg><use href="#i-keys"/></svg><span data-i18n="nav.keys"></span></a>
       <a class="nav" href="#aktivitaet" data-page="aktivitaet"><svg><use href="#i-pulse"/></svg><span data-i18n="nav.activity"></span><span class="count" id="nav-count"></span></a>
@@ -545,7 +547,7 @@
 
   <div class="content">
     <header class="topbar">
-      <span class="mark mobile-brand"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <img class="logo mobile-brand" src="/logo.svg" alt="">
       <div class="titles"><h1 id="page-title"></h1><p id="page-sub"></p></div>
       <span class="badge plain" id="discord-badge" hidden></span>
       <label class="select-wrap"><span data-i18n="top.profile"></span><select id="active-select"></select></label>
@@ -710,7 +712,7 @@
     <main class="page" data-view="einstellungen" hidden>
       <div class="stack">
         <section class="card">
-          <div class="card-head"><div class="titles"><h2 data-i18n="set.device"></h2><p data-i18n="set.deviceHint"></p></div>
+          <div class="card-head"><div class="integ-logo" style="background:#f2b544;color:#2a2110"><svg><use href="#i-keys"/></svg></div><div class="titles"><h2 data-i18n="set.device"></h2><p data-i18n="set.deviceHint"></p></div>
             <button class="btn" id="s-identify"><svg><use href="#i-search"/></svg><span data-i18n="set.identify"></span></button></div>
           <div class="card-body">
             <p class="hint" id="s-identify-wait" hidden data-i18n="onb.waiting" style="margin:0 0 12px"></p>
@@ -728,7 +730,7 @@
           <div class="card-body" id="wizard-wrap" hidden style="padding-top:0"></div>
         </section>
         <section class="card">
-          <div class="card-head"><div class="titles"><h2 data-i18n="set.general"></h2></div></div>
+          <div class="card-head"><div class="integ-logo" style="background:#5e6b78"><svg><use href="#i-gear"/></svg></div><div class="titles"><h2 data-i18n="set.general"></h2><p data-i18n="set.generalHint"></p></div></div>
           <div class="setting">
             <span><b data-i18n="set.autostart"></b><small data-i18n="set.autostartHint"></small></span>
             <label class="switch"><input type="checkbox" id="s-auto"><i></i></label>
@@ -755,13 +757,20 @@
           </div>
         </section>
         <section class="card">
-          <div class="card-head"><div class="titles"><h2 data-i18n="set.about"></h2></div></div>
+          <div class="card-head"><img class="logo" src="/logo.svg" alt="" style="width:40px;height:40px"><div class="titles"><h2>Numpad Deck <span class="badge plain" id="s-version"></span></h2><p data-i18n="about.tagline"></p></div></div>
           <div class="card-body">
             <div class="stat">
-              <div><small data-i18n="set.version"></small><b id="s-version">–</b></div>
               <div><small data-i18n="set.driver"></small><b id="s-driver">–</b></div>
               <div><small data-i18n="set.hwid"></small><b id="s-hwid">–</b></div>
+              <div><small data-i18n="about.data"></small><b id="s-data">–</b></div>
             </div>
+            <div class="row-btns" style="margin-top:16px">
+              <button class="btn" id="s-open-data"><svg><use href="#i-open"/></svg><span data-i18n="about.openData"></span></button>
+              <button class="btn" id="s-diag"><svg><use href="#i-list"/></svg><span data-i18n="about.diag"></span></button>
+              <a class="btn ghost" id="s-repo" target="_blank" rel="noopener" style="text-decoration:none" hidden><span data-i18n="about.repo"></span></a>
+            </div>
+            <p class="hint" id="s-diag-msg"></p>
+            <p class="hint" data-i18n="about.license"></p>
           </div>
         </section>
       </div>
@@ -948,6 +957,20 @@ document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", x === b));
 });
 $("s-reset-map").onclick = () => { cfg.keymap = {}; save(); };
+$("s-open-data").onclick = () => post("/api/app", { open_data: true });
+$("s-diag").onclick = async () => {
+  // Everything needed for a bug report, nothing secret: no tokens, no URLs with credentials, no key bindings.
+  const s = await (await fetch("/api/state")).json();
+  const diag = {
+    version: s.version, driver: s.driver, connected: s.connected, device: s.config.device, layout: s.config.layout,
+    keyboards: (s.keyboards || []).map(k => ({ name: k.name, match: k.match, selected: k.selected })),
+    profiles: s.config.profiles.length, language: lang, osd: s.config.osd, passthrough: s.config.passthrough_unbound,
+    discord: s.discord.status, homeassistant: s.integrations.homeassistant.status, obs: s.integrations.obs.status,
+    last_error: s.last_error, browser: navigator.userAgent,
+  };
+  try { await navigator.clipboard.writeText(JSON.stringify(diag, null, 2)); $("s-diag-msg").textContent = t("about.copied"); }
+  catch (e) { $("s-diag-msg").textContent = JSON.stringify(diag); }
+};
 $("s-learn-all").onclick = () => { wizard = { i: 0 }; learnStep(); };
 
 function learnStep() {
@@ -1838,7 +1861,10 @@ function renderDevice(s) {
   $("dev-id").textContent = s.driver !== "ok" ? t("dev.driverMissing") : noDevice ? t("dev.none") : s.connected ? cfg.device : t("dev.notPlugged");
   $("s-hwid").textContent = s.hwid || "–";
   $("s-driver").textContent = s.driver === "ok" ? t("set.driverOk") : t("set.driverMissing");
-  $("s-version").textContent = s.version;
+  $("s-version").textContent = "v" + s.version;
+  $("s-data").textContent = s.data_dir || "–";
+  $("s-repo").hidden = !s.repo;
+  if (s.repo) $("s-repo").href = "https://github.com/" + s.repo;
   document.querySelectorAll("[data-layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.layout === cfg.layout));
   $("learn-row").hidden = cfg.layout !== "numpad";
 
@@ -1846,7 +1872,7 @@ function renderDevice(s) {
   if ($("kb-list").dataset.sig !== kbSig) {
     $("kb-list").dataset.sig = kbSig;
     $("kb-list").innerHTML = (s.keyboards || []).map(k => `
-      <div class="kb ${k.selected ? "sel" : ""}"><span class="grow"><b>${esc(k.name || k.match)}</b><small>${esc(k.hwid)}</small></span>
+      <div class="kb ${k.selected ? "sel" : ""}"><span class="grow"><b>${esc(k.name || (k.match.startsWith("VID_") ? k.match : t("set.btDevice")))}</b><small>${esc(k.hwid)}</small></span>
       ${k.selected ? `<span class="badge ok">${esc(t("set.inUse"))}</span>` : `<button class="btn" data-match="${esc(k.match)}">${esc(t("set.use"))}</button>`}</div>`).join("");
     $("kb-list").querySelectorAll("[data-match]").forEach(b => b.onclick = () => { cfg.device = b.dataset.match; save(); });
   }

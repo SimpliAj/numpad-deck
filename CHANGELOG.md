@@ -16,6 +16,8 @@ First version.
 - Update check against GitHub releases (active once the project is published).
 - Key inspector shows the current action as a summary ("Change" opens the action types), library filters by category chips.
 - The dashboard font ships with the app, so it looks the same offline.
+- Own logo (a tiny numpad with an amber "+" key) for dashboard, tray, exe and installer.
+- Settings: open the data folder, copy diagnostics for bug reports (no credentials).
 - Profiles with their own layout, switched automatically by the app in front, by hand, from the tray or with a key. Free keys fall back to the "Standard" profile.
 - Integrations:
   - Discord: mute and deafen through Discord's local RPC, no keybinds needed (needs your own Discord application).
