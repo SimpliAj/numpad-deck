@@ -14,6 +14,8 @@ First version.
 - Audio: switch the default output (e.g. headset ↔ speakers), change the volume of single apps (Spotify, Discord, …), play sound files.
 - Import from Stream Deck: turns one of your Stream Deck profiles into a Numpad Deck profile, icons included.
 - Update check against GitHub releases (active once the project is published).
+- Key inspector shows the current action as a summary ("Change" opens the action types), library filters by category chips.
+- The dashboard font ships with the app, so it looks the same offline.
 - Profiles with their own layout, switched automatically by the app in front, by hand, from the tray or with a key. Free keys fall back to the "Standard" profile.
 - Integrations:
   - Discord: mute and deafen through Discord's local RPC, no keybinds needed (needs your own Discord application).

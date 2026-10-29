@@ -1,5 +1,6 @@
 """Local dashboard: static files plus a small JSON API, reachable only from this PC."""
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -56,6 +57,14 @@ class Handler(BaseHTTPRequestHandler):
                         "integrations": {"homeassistant": homeassistant.snapshot(), "obs": obs.snapshot()},
                         "ha": {e: v["state"] for e, v in homeassistant.entities.items()}}
                 self._json(body)
+        elif re.fullmatch(r"/fonts/[\w-]+\.woff2", path) and (paths.WEB / path.lstrip("/")).exists():
+            data = (paths.WEB / path.lstrip("/")).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "font/woff2")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=31536000, immutable")
+            self.end_headers()
+            self.wfile.write(data)
         elif path.startswith("/icons/"):
             data, content_type = icons.read(path[len("/icons/"):])
             if data is None:

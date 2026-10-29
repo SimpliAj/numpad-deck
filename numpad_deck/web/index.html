@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Numpad Deck</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="/i18n.js"></script>
 <style>
+  @font-face { font-family: Manrope; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/manrope-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: Manrope; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/manrope-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   :root {
     --bg: #131a21;
     --side: #0f151b;
@@ -430,8 +430,8 @@
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
   .swatch[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
-  .swatch.none { background: var(--cap); position: relative; }
-  .swatch.none::after { content: ""; position: absolute; inset: 12px 3px; background: var(--red); transform: rotate(-45deg); border-radius: 2px; }
+  .swatch.none { background: transparent; border: 2px dashed var(--faint); position: relative; overflow: hidden; }
+  .swatch.none::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 2px; margin-top: -1px; background: var(--red); transform: rotate(-45deg); }
   .key .ico-img { width: 32px; height: 32px; object-fit: contain; margin: auto; flex: none; border-radius: 6px; }
   .icon-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .icon-prev { width: 44px; height: 44px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; flex: none; }
@@ -458,6 +458,21 @@
   .size-row input[type=range] { flex: 1 1 140px; accent-color: var(--accent); min-height: 0; padding: 0; border: 0; background: none; }
   .size-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
   .key.icon-only small { display: none; }
+  .act-sum { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+  .act-sum .tile { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+  .act-sum .tile svg { width: 20px; height: 20px; }
+  .act-sum > span:nth-child(2) { flex: 1; min-width: 0; }
+  .act-sum b { display: block; }
+  .act-sum small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #f-types { margin-top: 12px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 2px; scrollbar-width: none; flex: none; }
+  .lib-head { flex: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip-f { flex: none; border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .chip-f[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .lib-head { padding-bottom: 0; }
+  .lib-head .search { margin-bottom: 0; }
+  .lib-list { border-top: 1px solid var(--border); margin-top: 10px; }
   .inspector .empty { padding: 28px 24px; text-align: center; color: var(--muted); }
   .inspector .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
   @media (max-width: 1080px) {
@@ -565,6 +580,7 @@
             <h2 data-i18n="lib.title"></h2>
             <div class="search"><svg><use href="#i-search"/></svg><input id="lib-search" autocomplete="off"></div>
           </div>
+          <div class="chips" id="lib-chips"></div>
           <div class="lib-list" id="library"></div>
         </aside>
         <section class="card inspector" id="editor"></section>
@@ -1180,19 +1196,29 @@ let libOpen = null;
 try { libOpen = JSON.parse(load("libOpen")); } catch (e) {}
 libOpen = libOpen || { audio: true, deck: true, general: true, media: true, windows: false, discord: true, homeassistant: true, obs: false };
 
+let libCat = load("libCat") || "all";
+
 function renderLibrary() {
   if (!cfg) return;
   const q = $("lib-search").value.trim().toLowerCase();
   const host = $("library");
   const scroll = host.scrollTop;
+  const cats = libraryItems();
+  $("lib-chips").replaceChildren(...[{ id: "all" }, ...cats].map(c => {
+    const b = document.createElement("button");
+    b.className = "chip-f"; b.setAttribute("aria-pressed", c.id === libCat);
+    b.textContent = c.id === "all" ? t("lib.all") : t("lib.cat." + c.id);
+    b.onclick = () => { libCat = c.id; store("libCat", libCat); host.scrollTop = 0; renderLibrary(); };
+    return b;
+  }));
   host.innerHTML = "";
-  for (const cat of libraryItems()) {
+  for (const cat of cats.filter(c => q || libCat === "all" || c.id === libCat)) {
     const items = q ? cat.items.filter(it => (it.name + " " + it.sub).toLowerCase().includes(q)) : cat.items;
     if (q && !items.length) continue;
     const d = document.createElement("details");
-    d.className = "lib-cat"; d.open = q ? true : !!libOpen[cat.id];
+    d.className = "lib-cat"; d.open = q || libCat !== "all" ? true : !!libOpen[cat.id];
     d.innerHTML = `<summary>${esc(t("lib.cat." + cat.id))} <span class="count">${items.length || ""}</span><svg class="chev"><use href="#i-chev"/></svg></summary>`;
-    d.ontoggle = () => { if (!q) { libOpen[cat.id] = d.open; store("libOpen", JSON.stringify(libOpen)); } };
+    d.ontoggle = () => { if (!q && libCat === "all") { libOpen[cat.id] = d.open; store("libOpen", JSON.stringify(libOpen)); } };
     if (cat.setup && !items.length) {
       const e = document.createElement("p"); e.className = "lib-empty";
       e.innerHTML = `${esc(t("lib.notConnected"))} <a href="#integrationen">${esc(t("int.setupBtn"))}</a>`;
@@ -1427,7 +1453,9 @@ function select(code, manual, presetType) {
     <div class="card-body insp-grid">
       <div>
         <label class="field">${esc(t("ed.action"))}</label>
-        <div class="types" role="group">${TYPES.map(v =>
+        <div class="act-sum"><span class="tile" id="f-sum-tile"><svg><use href=""/></svg></span><span><b id="f-sum-type"></b><small id="f-sum-val"></small></span>
+          <button class="btn" id="b-change">${esc(t("ed.change"))}</button></div>
+        <div class="types" role="group" id="f-types" hidden>${TYPES.map(v =>
           `<button class="type" data-type="${v}"><svg><use href="#${ICONS[v]}"/></svg><span>${esc(t("type." + v))}<small>${esc(t("type." + v + ".s"))}</small></span></button>`).join("")}</div>
         <label class="field" id="f-value-label">${esc(t("ed.what"))}</label>
         <div class="with-btn" id="f-value-row"><select id="f-method"><option>GET</option><option>POST</option></select><div id="f-value-slot" style="flex:1;min-width:0"></div><button class="btn" id="b-rec">${esc(t("ed.record"))}</button></div>
@@ -1546,6 +1574,10 @@ function select(code, manual, presetType) {
 
   const render = () => {
     ed.querySelectorAll(".types .type").forEach(x => x.setAttribute("aria-pressed", x.dataset.type === type));
+    $("f-sum-tile").style.background = TYPE_TILE[type];
+    $("f-sum-tile").querySelector("use").setAttribute("href", "#" + ICONS[type]);
+    $("f-sum-type").textContent = t("type." + type);
+    $("f-sum-val").textContent = b.type === type && typeof b.value === "string" ? (choicesFor(type)?.[b.value] || b.value) : t("type." + type + ".s");
     const multi = type === "multi", toggle = type === "toggle";
     $("f-multi").hidden = !multi;
     $("f-toggle").hidden = !toggle;
@@ -1562,8 +1594,11 @@ function select(code, manual, presetType) {
     if (type === "obs" && !obsInfo) hint += " " + t("ed.obsLater");
     $("f-hint").textContent = hint;
   };
+  $("f-types").hidden = !!b.type && !presetType;
+  $("b-change").onclick = () => { $("f-types").hidden = !$("f-types").hidden; };
   ed.querySelectorAll(".types .type").forEach(x => x.onclick = async () => {
     type = x.dataset.type; current = ""; dirty = true;
+    $("f-types").hidden = true;
     if (type === "homeassistant" && !Object.keys(haList).length) await loadHa();
     if (type === "obs" && !obsInfo) await loadObs();
     render();
