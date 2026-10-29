@@ -1,6 +1,7 @@
 """Custom key icons: uploads, website favicons and program icons, stored in the user's data folder."""
 import base64
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -71,16 +72,26 @@ def from_iconify(icon_id, color=""):
     m = ICONIFY_ID.match(icon_id or "")
     if not m or (color and not HEX_COLOR.match(color)):
         raise ActionError("icon_invalid")
-    query = urllib.parse.urlencode({"height": 128, **({"color": color} if color else {})})
-    req = urllib.request.Request(f"https://api.iconify.design/{m.group(1)}/{m.group(2)}.svg?{query}", headers={"User-Agent": "NumpadDeck"})
+    prefix, name = m.groups()
+    # The JSON endpoint is far less rate limited than the per-icon SVG endpoint.
+    req = urllib.request.Request(f"https://api.iconify.design/{prefix}.json?icons={name}", headers={"User-Agent": "NumpadDeck"})
     try:
         with urllib.request.urlopen(req, timeout=8) as r:
-            data = r.read()
-    except OSError:
+            data = json.load(r)
+    except (OSError, ValueError):
         raise ActionError("icon_not_found")
-    if not data.lstrip().startswith(b"<svg"):
+    icon = data.get("icons", {}).get(name)
+    alias = data.get("aliases", {}).get(name)
+    if not icon and alias:
+        icon = {**data.get("icons", {}).get(alias.get("parent"), {}), **{k: v for k, v in alias.items() if k != "parent"}}
+    if not icon or "body" not in icon:
         raise ActionError("icon_not_found")
-    return _store(data, "svg")
+    left, top = icon.get("left", data.get("left", 0)), icon.get("top", data.get("top", 0))
+    width, height = icon.get("width", data.get("width", 16)), icon.get("height", data.get("height", 16))
+    body = icon["body"].replace("currentColor", color or "#26303a")
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="{left} {top} {width} {height}">'
+           f"{body}</svg>")
+    return _store(svg.encode(), "svg")
 
 
 def fetch(target):

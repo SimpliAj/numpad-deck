@@ -449,6 +449,7 @@
   .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; padding: 16px 20px; overflow-y: auto; }
   .picker-grid button { aspect-ratio: 1; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer; display: grid; place-items: center; padding: 14px; }
   .picker-grid button:hover { border-color: var(--accent); }
+  .picker-grid button { background: var(--cap); }
   .picker-grid.white button { background: #3a4654; }
   .picker-grid img { width: 100%; height: 100%; object-fit: contain; }
   .picker-foot { padding: 10px 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
@@ -1221,16 +1222,46 @@ async function searchIcons() {
   grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("int.ha.searching"))}</p>`;
   let ids = [];
   try {
-    const params = new URLSearchParams({ query: q, limit: 96 });
+    const params = new URLSearchParams({ query: q, limit: 64 });
     if (pickerSet === "logos") params.set("prefixes", LOGO_SETS);
     ids = (await (await fetch("https://api.iconify.design/search?" + params)).json()).icons || [];
   } catch (e) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("picker.offline"))}</p>`; return; }
   if ($("picker-q").value.trim() !== q) return;
   if (!ids.length) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("ed.nothing"))}</p>`; return; }
-  const color = white ? "&color=%23ffffff" : "";
-  grid.innerHTML = ids.map(id => { const [pre, name] = id.split(":");
-    return `<button title="${esc(id)}" data-id="${esc(id)}"><img loading="lazy" alt="${esc(name)}" src="https://api.iconify.design/${esc(pre)}/${esc(name)}.svg?height=64${color}"></button>`; }).join("");
-  grid.querySelectorAll("[data-id]").forEach(b => b.onclick = () => pickerCb?.(b.dataset.id, white ? "#ffffff" : ""));
+  let svgs;
+  try { svgs = await iconSvgs(ids, white ? "#ffffff" : "#26303a"); }
+  catch (e) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("picker.offline"))}</p>`; return; }
+  if ($("picker-q").value.trim() !== q) return;
+  grid.innerHTML = "";
+  for (const id of ids) {
+    if (!svgs[id]) continue;
+    const b = document.createElement("button");
+    b.title = id;
+    // Third-party SVG goes into an <img> data URL, never into the page DOM, so it can't run scripts here.
+    b.innerHTML = `<img alt="">`;
+    b.firstChild.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgs[id]);
+    b.onclick = () => pickerCb?.(id, white ? "#ffffff" : "");
+    grid.append(b);
+  }
+}
+
+async function iconSvgs(ids, color) {
+  // One request per icon set instead of one per icon: the per-icon endpoint is rate limited (HTTP 429).
+  const bySet = {};
+  for (const id of ids) { const [set, name] = id.split(":"); (bySet[set] ||= []).push(name); }
+  const out = {};
+  await Promise.all(Object.entries(bySet).map(async ([set, names]) => {
+    const data = await (await fetch(`https://api.iconify.design/${encodeURIComponent(set)}.json?icons=${names.map(encodeURIComponent).join(",")}`)).json();
+    for (const name of names) {
+      let icon = data.icons?.[name];
+      const alias = data.aliases?.[name];
+      if (!icon && alias) icon = { ...data.icons?.[alias.parent], ...alias };
+      if (!icon?.body) continue;
+      const w = icon.width ?? data.width ?? 16, hgt = icon.height ?? data.height ?? 16;
+      out[`${set}:${name}`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${icon.left ?? data.left ?? 0} ${icon.top ?? data.top ?? 0} ${w} ${hgt}">${icon.body.replaceAll("currentColor", color)}</svg>`;
+    }
+  }));
+  return out;
 }
 
 function emptyEditor() {
