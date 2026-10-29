@@ -14,7 +14,7 @@ First version.
   - Home Assistant: found automatically on the network, sign in with Home Assistant's own login page or a long-lived token; keys light up while the device is on.
   - OBS Studio (obs-websocket 5): scenes, recording, streaming, mute sources.
 - Deck editor: the device in the middle, an action library on the right (search, categories, every Home Assistant device and OBS scene as its own entry), drag actions onto keys, drag keys onto keys to swap, Ctrl+C / Ctrl+V / Delete.
-- Keys can have a color and a custom icon: upload an image, or fetch it automatically from the program (Open actions) or the website.
+- Keys can have a color and a custom icon: search over 200,000 free icons and brand logos (Iconify, optionally recolored white), upload an image, or fetch it automatically from the program or website. Icon size slider and icon-only keys.
 - "+ For app" creates a profile for a recently used program in one click.
 - On-screen display: a small toast shows what a key did (e.g. "Mic muted"), without taking focus.
 - Backup and restore of layout, profiles and settings (credentials are not included).

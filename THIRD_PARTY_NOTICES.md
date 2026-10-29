@@ -9,6 +9,7 @@ Numpad Deck itself is MIT licensed (see `LICENSE`). It ships with or depends on:
 | [Pillow](https://python-pillow.org) | Tray icon image | MIT-CMU (HPND) |
 | [websocket-client](https://github.com/websocket-client/websocket-client) | OBS connection | Apache-2.0 |
 | [python-zeroconf](https://github.com/python-zeroconf/python-zeroconf) | Finding Home Assistant on the network | LGPL-2.1 |
+| [Iconify API](https://iconify.design) | Icon search; icons are downloaded only when you pick one, each icon set has its own license (shown on iconify.design) | Service by Iconify OÜ |
 | [Manrope](https://fonts.google.com/specimen/Manrope) (loaded from Google Fonts) | Dashboard font | OFL-1.1 |
 
 **Interception is free for non-commercial use only.** Numpad Deck is a free, non-commercial project.

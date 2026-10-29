@@ -62,6 +62,27 @@ def from_program(path):
     return _store(data, "png")
 
 
+ICONIFY_ID = re.compile(r"^([a-z0-9-]+):([a-z0-9-]+)$")
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def from_iconify(icon_id, color=""):
+    """Download one icon from the Iconify catalog (iconify.design), optionally recolored."""
+    m = ICONIFY_ID.match(icon_id or "")
+    if not m or (color and not HEX_COLOR.match(color)):
+        raise ActionError("icon_invalid")
+    query = urllib.parse.urlencode({"height": 128, **({"color": color} if color else {})})
+    req = urllib.request.Request(f"https://api.iconify.design/{m.group(1)}/{m.group(2)}.svg?{query}", headers={"User-Agent": "NumpadDeck"})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = r.read()
+    except OSError:
+        raise ActionError("icon_not_found")
+    if not data.lstrip().startswith(b"<svg"):
+        raise ActionError("icon_not_found")
+    return _store(data, "svg")
+
+
 def fetch(target):
     """Icon for an "open" action: a program's own icon, or the favicon of a website."""
     target = target.strip().strip('"')

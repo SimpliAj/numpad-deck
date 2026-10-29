@@ -123,7 +123,12 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
         elif self.path in ("/api/icon", "/api/icon/fetch"):
             try:
-                name = icons.save_data_url(data["data"]) if self.path == "/api/icon" else icons.fetch(data["target"])
+                if self.path == "/api/icon":
+                    name = icons.save_data_url(data["data"])
+                elif data.get("iconify"):
+                    name = icons.from_iconify(data["iconify"], data.get("color", ""))
+                else:
+                    name = icons.fetch(data["target"])
                 self._json({"name": name})
             except ActionError as e:
                 self._json({"error": e.to_dict()}, 400)

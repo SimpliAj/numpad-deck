@@ -440,6 +440,23 @@
   .app-picker { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
   .app-picker .hint { margin: 0 6px 0 0; }
   .tab.add { color: var(--muted); border-style: dashed; border-color: var(--border); }
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(5, 9, 13, .6); display: grid; place-items: center; padding: 16px; }
+  .modal .card { width: min(760px, 100%); max-height: min(720px, 100%); display: flex; flex-direction: column; overflow: hidden; }
+  .modal .card-head { flex: none; }
+  .picker-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .picker-bar .search { flex: 1 1 240px; }
+  .picker-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; cursor: pointer; }
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; padding: 16px 20px; overflow-y: auto; }
+  .picker-grid button { aspect-ratio: 1; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer; display: grid; place-items: center; padding: 14px; }
+  .picker-grid button:hover { border-color: var(--accent); }
+  .picker-grid.white button { background: #3a4654; }
+  .picker-grid img { width: 100%; height: 100%; object-fit: contain; }
+  .picker-foot { padding: 10px 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .picker-foot a { color: var(--muted); }
+  .size-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .size-row input[type=range] { flex: 1 1 140px; accent-color: var(--accent); min-height: 0; padding: 0; border: 0; background: none; }
+  .size-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .key.icon-only small { display: none; }
   .inspector .empty { padding: 28px 24px; text-align: center; color: var(--muted); }
   .inspector .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
   @media (max-width: 1080px) {
@@ -720,6 +737,19 @@
         </section>
       </div>
     </main>
+  </div>
+</div>
+
+<div class="modal" id="picker" hidden role="dialog" aria-modal="true">
+  <div class="card">
+    <div class="card-head"><div class="titles"><h2 data-i18n="picker.title"></h2><p data-i18n="picker.sub"></p></div><button class="btn ghost" id="picker-close"><svg><use href="#i-x"/></svg></button></div>
+    <div class="picker-bar">
+      <div class="search"><svg><use href="#i-search"/></svg><input id="picker-q" autocomplete="off"></div>
+      <div class="seg" role="group"><button data-pset="logos" aria-pressed="true" data-i18n="picker.logos"></button><button data-pset="all" data-i18n="picker.all"></button></div>
+      <label><input type="checkbox" id="picker-white"><span data-i18n="picker.white"></span></label>
+    </div>
+    <div class="picker-grid" id="picker-grid"></div>
+    <div class="picker-foot"><span data-i18n="picker.credit"></span> <a href="https://iconify.design" target="_blank" rel="noopener">iconify.design</a></div>
   </div>
 </div>
 
@@ -1069,6 +1099,10 @@ function paintKeys(down) {
     if (img.getAttribute("src") !== custom) { custom ? img.setAttribute("src", custom) : img.removeAttribute("src"); }
     img.hidden = !custom;
     k.querySelector(".ico").style.display = custom ? "none" : "";
+    const scale = bound && b.icon_scale ? b.icon_scale : 1;
+    img.style.width = img.style.height = 32 * scale + "px";
+    k.querySelector(".ico").style.width = k.querySelector(".ico").style.height = 24 * scale + "px";
+    k.classList.toggle("icon-only", !!(bound && b.hide_label));
     const small = k.querySelector("small");
     const text = b?.type ? (b.label || (b.type === "multi" ? t("multi.summary", { n: (b.value || []).length }) : b.value)) : "";
     const hold = b?.hold?.type ? t("act.long") + ": " + (b.hold.label || (typeof b.hold.value === "string" ? b.hold.value : t("type." + b.hold.type))) : "";
@@ -1159,6 +1193,45 @@ document.addEventListener("keydown", e => {
   } else return;
   e.preventDefault();
 });
+
+const LOGO_SETS = "logos,simple-icons,devicon,skill-icons,selfhst,thesvg-color,fa7-brands,mdi";
+let pickerCb = null, pickerSet = "logos", pickerTimer = null;
+function openPicker(query, onPick) {
+  pickerCb = onPick;
+  $("picker").hidden = false;
+  $("picker-q").value = query || "";
+  $("picker-q").focus();
+  searchIcons();
+}
+function closePicker() { $("picker").hidden = true; pickerCb = null; }
+$("picker-close").onclick = closePicker;
+$("picker").onclick = e => { if (e.target === $("picker")) closePicker(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
+$("picker-q").oninput = () => { clearTimeout(pickerTimer); pickerTimer = setTimeout(searchIcons, 300); };
+$("picker-white").onchange = searchIcons;
+document.querySelectorAll("[data-pset]").forEach(b => b.onclick = () => {
+  pickerSet = b.dataset.pset;
+  document.querySelectorAll("[data-pset]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  searchIcons();
+});
+async function searchIcons() {
+  const q = $("picker-q").value.trim(), grid = $("picker-grid"), white = $("picker-white").checked;
+  grid.classList.toggle("white", white);
+  if (!q) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("picker.typeSome"))}</p>`; return; }
+  grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("int.ha.searching"))}</p>`;
+  let ids = [];
+  try {
+    const params = new URLSearchParams({ query: q, limit: 96 });
+    if (pickerSet === "logos") params.set("prefixes", LOGO_SETS);
+    ids = (await (await fetch("https://api.iconify.design/search?" + params)).json()).icons || [];
+  } catch (e) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("picker.offline"))}</p>`; return; }
+  if ($("picker-q").value.trim() !== q) return;
+  if (!ids.length) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("ed.nothing"))}</p>`; return; }
+  const color = white ? "&color=%23ffffff" : "";
+  grid.innerHTML = ids.map(id => { const [pre, name] = id.split(":");
+    return `<button title="${esc(id)}" data-id="${esc(id)}"><img loading="lazy" alt="${esc(name)}" src="https://api.iconify.design/${esc(pre)}/${esc(name)}.svg?height=64${color}"></button>`; }).join("");
+  grid.querySelectorAll("[data-id]").forEach(b => b.onclick = () => pickerCb?.(b.dataset.id, white ? "#ffffff" : ""));
+}
 
 function emptyEditor() {
   $("editor").innerHTML = `<div class="empty"><b>${esc(t("ed.empty"))}</b>${esc(t("ed.emptyHint"))}</div>`;
@@ -1262,10 +1335,16 @@ function select(code, manual, presetType) {
         <label class="field">${esc(t("ed.icon"))}</label>
         <div class="icon-row">
           <div class="icon-prev" id="f-icon-prev"></div>
+          <button class="btn primary" id="b-icon-search"><svg><use href="#i-search"/></svg>${esc(t("ed.iconSearch"))}</button>
           <button class="btn" id="b-icon-up">${esc(t("ed.iconUpload"))}</button>
           <button class="btn" id="b-icon-auto">${esc(t("ed.iconAuto"))}</button>
           <button class="btn ghost danger" id="b-icon-del">${esc(t("ed.iconRemove"))}</button>
           <input type="file" id="f-icon-file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.ico" hidden>
+        </div>
+        <div class="size-row">
+          <span class="muted" style="font-size:13px">${esc(t("ed.iconSize"))}</span>
+          <input type="range" id="f-icon-size" min="0.5" max="2" step="0.1">
+          <label><input type="checkbox" id="f-hide-label">${esc(t("ed.hideLabel"))}</label>
         </div>
         <p class="hint" id="f-icon-hint"></p>
         ${isFree ? `<label class="field" for="f-keyname">${esc(t("ed.keyName"))}</label><input id="f-keyname" maxlength="10" placeholder="#${esc(code)}">` : ""}
@@ -1325,6 +1404,22 @@ function select(code, manual, presetType) {
     };
     reader.readAsDataURL(file);
   };
+  $("b-icon-search").onclick = () => {
+    if (!prof().bindings[code]) return msg(t("ed.colorNeedsAction"), true);
+    const guess = ($("f-label").value || full.label || "").trim();
+    openPicker(guess, (id, color) => { closePicker(); msg(t("ed.iconLoading")); iconRequest("/api/icon/fetch", { iconify: id, color }); });
+  };
+  $("f-icon-size").value = full.icon_scale || 1;
+  $("f-hide-label").checked = !!full.hide_label;
+  const keyStyle = (field, val, keep) => {
+    const cur = prof().bindings[code];
+    if (!cur) return msg(t("ed.colorNeedsAction"), true);
+    if (keep) cur[field] = val; else delete cur[field];
+    paintKeys([]);
+  };
+  $("f-icon-size").oninput = e => keyStyle("icon_scale", +e.target.value, +e.target.value !== 1);
+  $("f-icon-size").onchange = () => save();
+  $("f-hide-label").onchange = e => { keyStyle("hide_label", true, e.target.checked); save(); };
   $("b-icon-auto").onclick = () => { msg(t("ed.iconLoading")); iconRequest("/api/icon/fetch", { target: iconTarget }); };
   $("b-icon-del").onclick = () => setIcon(null);
   if (isFree) {
