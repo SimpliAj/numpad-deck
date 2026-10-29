@@ -1,0 +1,16 @@
+# Personal data and secrets - never commit
+config.json
+config.backup.json
+discord.json
+integrations.json
+
+# Third-party driver library (download separately, see README)
+interception.dll
+
+# Python / build
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+installer/Output/
