@@ -6,7 +6,8 @@ import urllib.error
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
-from . import __version__, desktop, engine, paths
+from . import __version__, desktop, engine, icons, paths
+from .errors import ActionError
 from .integrations import homeassistant, obs
 from .integrations.discord import client as discord
 from .state import NUMPAD_SLOTS, lock, set_config, state, switch_profile
@@ -55,6 +56,18 @@ class Handler(BaseHTTPRequestHandler):
                         "integrations": {"homeassistant": homeassistant.snapshot(), "obs": obs.snapshot()},
                         "ha": {e: v["state"] for e, v in homeassistant.entities.items()}}
                 self._json(body)
+        elif path.startswith("/icons/"):
+            data, content_type = icons.read(path[len("/icons/"):])
+            if data is None:
+                return self._json({"error": "not found"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=31536000, immutable")
+            # Uploaded SVGs must never run scripts on the dashboard's origin.
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:")
+            self.end_headers()
+            self.wfile.write(data)
         elif path == "/api/ha/entities":
             self._json(homeassistant.entities)
         elif path == "/api/ha/discover":
@@ -84,6 +97,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "forbidden"}, 403)
         data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if self.path == "/api/config":
+            new_device = data.get("device", "")
+            if new_device != state["config"].get("device"):
+                engine.change_device(state["config"], new_device)
+                data["device"], data["passthrough_unbound"] = new_device, True
             set_config(data)
             state["last_error"] = None
             self._json({"ok": True})
@@ -104,6 +121,12 @@ class Handler(BaseHTTPRequestHandler):
             if "clear_error" in data:
                 state["last_error"] = None
             self._json({"ok": True})
+        elif self.path in ("/api/icon", "/api/icon/fetch"):
+            try:
+                name = icons.save_data_url(data["data"]) if self.path == "/api/icon" else icons.fetch(data["target"])
+                self._json({"name": name})
+            except ActionError as e:
+                self._json({"error": e.to_dict()}, 400)
         elif self.path == "/api/ha/login":
             self._json({"url": homeassistant.login_url(data["url"])})
         elif self.path == "/api/integration":

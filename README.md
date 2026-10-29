@@ -11,6 +11,9 @@ other keyboards keep working exactly as before.
 - **Only the device you pick is captured.** Choose it by pressing one of its keys; every other keyboard stays untouched.
 - **Actions:** hotkeys (with recording), multi actions with pauses, text, open apps or links, webhooks,
   lock screen / monitor off, switch profile, shell command.
+- **Deck editor:** drag actions from the library onto keys, swap keys by dragging, copy and paste with Ctrl+C / Ctrl+V.
+- **Colors and icons** per key: upload your own, or fetch the program's icon or the website's logo automatically.
+- **On-screen display** shows what a key just did, e.g. "Mic muted" – handy since a numpad has no screen.
 - **Long press** gives every key a second action.
 - **Profiles** per app: they switch automatically when Photoshop, a game or any other program is in front.
   Free keys fall back to the "Standard" profile, so e.g. Discord mute works everywhere.

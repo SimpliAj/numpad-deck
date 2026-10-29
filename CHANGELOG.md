@@ -13,6 +13,12 @@ First version.
   - Discord: mute and deafen through Discord's local RPC, no keybinds needed (needs your own Discord application).
   - Home Assistant: found automatically on the network, sign in with Home Assistant's own login page or a long-lived token; keys light up while the device is on.
   - OBS Studio (obs-websocket 5): scenes, recording, streaming, mute sources.
+- Deck editor: the device in the middle, an action library on the right (search, categories, every Home Assistant device and OBS scene as its own entry), drag actions onto keys, drag keys onto keys to swap, Ctrl+C / Ctrl+V / Delete.
+- Keys can have a color and a custom icon: upload an image, or fetch it automatically from the program (Open actions) or the website.
+- "+ For app" creates a profile for a recently used program in one click.
+- On-screen display: a small toast shows what a key did (e.g. "Mic muted"), without taking focus.
+- Backup and restore of layout, profiles and settings (credentials are not included).
+- Safety: picking a new device always makes unassigned keys type normally and offers an undo, so choosing the main keyboard by mistake never locks it.
 - Dashboard at http://127.0.0.1:8765: keys, activity log with statistics, profiles, integrations, settings. Light and dark theme, works on narrow windows.
 - German and English, chosen automatically or in the settings; also used for the tray menu.
 - Tray icon: open dashboard, switch profile, pause, start with Windows, quit.

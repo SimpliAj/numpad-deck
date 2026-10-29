@@ -78,6 +78,17 @@ class MultiActionTest(unittest.TestCase):
         self.assertEqual(calls, [("text", "a"), ("sleep", 10.0), ("text", "b")])
 
 
+class DeviceChangeTest(unittest.TestCase):
+    def test_switching_device_turns_passthrough_on_and_remembers_previous(self):
+        from numpad_deck import engine
+        cfg = state.migrate({"device": "VID_20A0&PID_422D", "passthrough_unbound": False})
+        with mock.patch.object(engine, "save_config"):
+            engine.change_device(cfg, "VID_0C45&PID_FDFD")
+        self.assertEqual(cfg["device"], "VID_0C45&PID_FDFD")
+        self.assertTrue(cfg["passthrough_unbound"])
+        self.assertEqual(state.state["device_changed"]["previous"], "VID_20A0&PID_422D")
+
+
 class ErrorTest(unittest.TestCase):
     def test_action_error_keeps_code_and_params(self):
         self.assertEqual(describe(ActionError("unknown_key", key="foo")), {"code": "unknown_key", "key": "foo"})

@@ -25,6 +25,7 @@ DEFAULT_CONFIG = {
     "key_names": {},
     "language": "",
     "passthrough_unbound": True,
+    "osd": True,
     "profiles": [{"id": "standard", "name": "Standard", "apps": [], "bindings": {}}],
 }
 
@@ -57,7 +58,7 @@ state = {
     "config": None,
     "connected": False, "hwid": "", "driver": "ok",
     "last_key": None, "last_seq": 0, "recent": [], "down": [], "last_error": None,
-    "paused": False, "identify": False, "learn": None,
+    "paused": False, "identify": False, "learn": None, "device_changed": None,
     "app": "", "recent_apps": [], "manual_profile": "standard", "active_profile": "standard",
 }
 lock = threading.Lock()

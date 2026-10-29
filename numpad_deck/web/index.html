@@ -376,6 +376,82 @@
     .integ-actions { width: 100%; }
     .integ-actions .btn { flex: 1; }
   }
+
+  /* ---------- Studio (keys editor) ---------- */
+  .page-wide { max-width: 1440px; }
+  .studio { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; grid-template-areas: "canvas lib" "insp lib"; gap: 20px; align-items: start; }
+  .canvas { grid-area: canvas; }
+  .library { grid-area: lib; position: sticky; top: 92px; max-height: calc(100vh - 112px); display: flex; flex-direction: column; overflow: hidden; }
+  .inspector { grid-area: insp; }
+  .canvas-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .canvas-head .tabs { margin: 0; }
+  .canvas-head .hint { margin: 0; }
+  .stage { display: grid; place-items: center; padding: 36px 20px; --k: 92px;
+    background: radial-gradient(ellipse at 50% 40%, var(--surface-2), transparent 70%); }
+  .canvas .legend { padding: 0 18px 16px; margin: 0; max-width: none; }
+  .stage .pad, .stage .free-grid { box-shadow: 0 18px 40px rgba(0,0,0,.28), 0 2px 0 var(--border); }
+  .key { justify-content: flex-start; gap: 2px; }
+  .key .leg { font-size: 13px; font-weight: 800; opacity: .55; line-height: 1; }
+  .key .ico { width: 24px; height: 24px; margin: auto; flex: none; opacity: .85; }
+  .key:not(.bound) .ico { display: none; }
+  .key:not(.bound) .leg { font-size: 22px; opacity: 1; }
+  .key small { margin-top: auto; }
+  .key.colored { color: #fff; box-shadow: inset 0 -5px 0 rgba(0,0,0,.28), 0 1px 2px rgba(0,0,0,.2); }
+  .key.colored small, .key.colored .leg { color: #fff; }
+  .key.drop { outline: 3px dashed var(--accent); outline-offset: 3px; }
+  .key[draggable="true"] { cursor: grab; }
+  .lib-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+  .lib-head h2 { font-size: 15px; margin: 0 0 10px; }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--muted); }
+  .search input { padding-left: 34px; }
+  .lib-list { overflow-y: auto; padding: 8px 8px 16px; }
+  .lib-cat > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 8px; font-weight: 700; font-size: 13px; color: var(--muted); border-radius: 8px; }
+  .lib-cat > summary::-webkit-details-marker { display: none; }
+  .lib-cat > summary:hover { color: var(--text); }
+  .lib-cat > summary .chev { width: 14px; height: 14px; margin-left: auto; transform: rotate(-90deg); transition: transform 150ms; }
+  .lib-cat[open] > summary .chev { transform: none; }
+  .lib-cat > summary .count { font-weight: 600; font-size: 12px; }
+  .lib-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; cursor: grab; text-align: left; }
+  .lib-item:hover { background: var(--surface-2); border-color: var(--border); }
+  .lib-item:active { cursor: grabbing; }
+  .lib-item .tile { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: #fff; flex: none; }
+  .lib-item .tile svg { width: 17px; height: 17px; }
+  .lib-item span { min-width: 0; }
+  .lib-item b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lib-item small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lib-empty { padding: 4px 10px 10px; color: var(--muted); font-size: 12.5px; }
+  .lib-empty a { cursor: pointer; }
+  .insp-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); gap: 24px; }
+  .insp-grid > div > label.field:first-child { margin-top: 0; }
+  .inspector .types { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .inspector .type { padding: 8px 10px; font-size: 13px; }
+  .inspector .type span small { font-size: 11px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .swatch[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+  .swatch.none { background: var(--cap); position: relative; }
+  .swatch.none::after { content: ""; position: absolute; inset: 12px 3px; background: var(--red); transform: rotate(-45deg); border-radius: 2px; }
+  .key .ico-img { width: 32px; height: 32px; object-fit: contain; margin: auto; flex: none; border-radius: 6px; }
+  .icon-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .icon-prev { width: 44px; height: 44px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; flex: none; }
+  .icon-prev img { width: 30px; height: 30px; object-fit: contain; }
+  .icon-prev svg { width: 20px; height: 20px; color: var(--muted); }
+  .app-picker { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .app-picker .hint { margin: 0 6px 0 0; }
+  .tab.add { color: var(--muted); border-style: dashed; border-color: var(--border); }
+  .inspector .empty { padding: 28px 24px; text-align: center; color: var(--muted); }
+  .inspector .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+  @media (max-width: 1080px) {
+    .studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "canvas" "insp" "lib"; }
+    .library { position: static; max-height: none; }
+    .insp-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .stage { padding: 16px 0; --k: calc((100vw - 32px - 24px - 30px) / 4); }
+    .stage .pad { width: 100%; }
+    .canvas-head .hint { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) { .learn-mark { animation: none; } }
 </style>
 </head>
@@ -437,7 +513,8 @@
     </header>
 
     <!-- Keys -->
-    <main class="page" data-view="tasten">
+    <main class="page page-wide" data-view="tasten">
+      <div class="banner info" id="dev-banner" hidden><span class="grow" id="dev-banner-text"></span><button class="btn" id="dev-undo" data-i18n="dev.undo"></button></div>
       <div class="banner err" id="err-banner" hidden><span class="grow" id="err-text"></span><button class="btn ghost" id="err-dismiss" data-i18n="err.dismiss"></button></div>
       <section class="card onboard" id="onboard" hidden>
         <h2 data-i18n="onb.title"></h2>
@@ -445,21 +522,27 @@
         <button class="btn primary" id="onb-identify"><svg><use href="#i-search"/></svg><span data-i18n="onb.identify"></span></button>
         <p class="hint" id="onb-wait" hidden data-i18n="onb.waiting" style="margin-top:14px"></p>
       </section>
-      <div class="keys-grid" id="keys-grid">
-        <section class="card">
-          <div class="card-head">
-            <div class="titles"><h2 data-i18n="keys.title"></h2><p data-i18n="keys.sub"></p></div>
-          </div>
-          <div class="card-body">
+      <div class="studio" id="keys-grid">
+        <section class="card canvas">
+          <div class="canvas-head">
             <div class="tabs" id="tabs" role="tablist"></div>
-            <div id="pad"></div>
-            <div class="legend">
-              <span><i class="sw b"></i><span data-i18n="keys.legendBound"></span></span>
-              <span><i class="sw o"></i><span data-i18n="keys.legendOn"></span></span>
-            </div>
+            <span class="hint" data-i18n="keys.dragHint"></span>
+          </div>
+          <div class="app-picker" id="app-picker" hidden></div>
+          <div class="stage"><div id="pad"></div></div>
+          <div class="legend">
+            <span><i class="sw b"></i><span data-i18n="keys.legendBound"></span></span>
+            <span><i class="sw o"></i><span data-i18n="keys.legendOn"></span></span>
           </div>
         </section>
-        <section class="card editor" id="editor"></section>
+        <aside class="card library">
+          <div class="lib-head">
+            <h2 data-i18n="lib.title"></h2>
+            <div class="search"><svg><use href="#i-search"/></svg><input id="lib-search" autocomplete="off"></div>
+          </div>
+          <div class="lib-list" id="library"></div>
+        </aside>
+        <section class="card inspector" id="editor"></section>
       </div>
     </main>
 
@@ -609,6 +692,14 @@
             <label class="switch"><input type="checkbox" id="s-pass"><i></i></label>
           </div>
           <div class="setting">
+            <span><b data-i18n="set.osd"></b><small data-i18n="set.osdHint"></small></span>
+            <label class="switch"><input type="checkbox" id="s-osd"><i></i></label>
+          </div>
+          <div class="setting">
+            <span><b data-i18n="set.backup"></b><small data-i18n="set.backupHint"></small></span>
+            <div class="row-btns" style="margin:0"><button class="btn" id="s-export" data-i18n="set.export"></button><button class="btn" id="s-import" data-i18n="set.import"></button><input type="file" id="s-import-file" accept=".json,application/json" hidden></div>
+          </div>
+          <div class="setting">
             <span><b data-i18n="set.language"></b><small data-i18n="set.languageHint"></small></span>
             <select id="s-lang" style="width:auto"></select>
           </div>
@@ -737,7 +828,9 @@ function setLanguage(l) {
   applyI18n();
   route();
   if (!cfg) return;
+  $("lib-search").placeholder = t("lib.search");
   renderPad();
+  renderLibrary();
   selected ? select(selected, true) : emptyEditor();
   lastLogSig = "";
   if (view() === "profile") renderProfilesPage();
@@ -748,7 +841,34 @@ $("pause").onclick = () => post("/api/app", { paused: !paused });
 $("active-select").onchange = e => post("/api/app", { profile: e.target.value });
 $("s-auto").onchange = e => post("/api/app", { autostart: e.target.checked });
 $("s-pass").onchange = e => { cfg.passthrough_unbound = e.target.checked; save(); };
+$("s-osd").onchange = e => { cfg.osd = e.target.checked; save(); };
+$("s-export").onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: "numpad-deck", version: S.version, config: cfg }, null, 2)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `numpad-deck-${new Date().toISOString().slice(0, 10)}.json` });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$("s-import").onclick = () => $("s-import-file").click();
+$("s-import-file").onchange = async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text()), imported = data.config || data;
+    if (!Array.isArray(imported.profiles) || !imported.profiles.length) throw new Error("no profiles");
+    // Keep this PC's device: the backup may come from another computer.
+    cfg = { ...cfg, ...imported, device: cfg.device };
+    editing = cfg.profiles[0].id; selected = null;
+    await save(); emptyEditor(); renderLibrary();
+    alertBanner(t("set.imported"));
+  } catch (err) { alertBanner(t("set.importFailed"), true); }
+};
+function alertBanner(text, isErr) {
+  const b = $("dev-banner"); b.hidden = false; b.className = "banner " + (isErr ? "err" : "info");
+  $("dev-banner-text").textContent = text; $("dev-undo").hidden = true;
+  location.hash = "tasten";
+  setTimeout(() => { b.hidden = true; b.className = "banner info"; $("dev-undo").hidden = false; }, 5000);
+}
 $("err-dismiss").onclick = () => post("/api/app", { clear_error: true });
+$("dev-undo").onclick = () => { const prev = S.device_changed?.previous; if (prev) { cfg.device = prev; save(); } };
 $("onb-identify").onclick = $("s-identify").onclick = () => post("/api/app", { identify: !S.identify });
 $("s-lang").onchange = e => { cfg.language = e.target.value; save(); setLanguage(pickLang(cfg.language)); };
 document.querySelectorAll("[data-layout]").forEach(b => b.onclick = () => { cfg.layout = b.dataset.layout; selected = null; save().then(emptyEditor); });
@@ -826,19 +946,55 @@ $("obs-save").onclick = async () => {
   $("obs-in-pw").value = "";
   setTimeout(loadObs, 1500);
 };
-async function loadHa() { try { haList = await (await fetch("/api/ha/entities")).json(); } catch (e) {} }
-async function loadObs() { try { const r = await fetch("/api/obs/info"); obsInfo = r.ok ? await r.json() : null; } catch (e) { obsInfo = null; } }
+async function loadHa() { try { haList = await (await fetch("/api/ha/entities")).json(); renderLibrary(); } catch (e) {} }
+async function loadObs() { try { const r = await fetch("/api/obs/info"); obsInfo = r.ok ? await r.json() : null; } catch (e) { obsInfo = null; } renderLibrary(); }
 
 /* ---------- keys page ---------- */
+const COLORS = ["#e5484d", "#f76b15", "#f2b544", "#46a758", "#12a594", "#0090ff", "#6e56cf", "#d6409f", "#5e6b78"];
+const TYPE_TILE = { hotkey: "#5e6b78", multi: "#6e56cf", discord: "#5865f2", homeassistant: "#18bcf2", obs: "#302e31", run: "#0090ff",
+  text: "#12a594", webhook: "#6b7a89", system: "#46a758", profile: "#f76b15", cmd: "#3a4a5a" };
+let clipboard = null, dragFrom = null;
+
 function keyEl(code, legend, cls, slotName) {
   const b = document.createElement("button");
   b.className = "key " + (cls || "");
   b.dataset.code = code;
   if (slotName) b.dataset.slot = slotName;
-  b.innerHTML = `<span></span><small></small>`;
+  b.innerHTML = `<span class="leg"></span><svg class="ico"><use href=""/></svg><img class="ico-img" alt="" hidden><small></small>`;
   b.firstChild.textContent = legend;
   b.onclick = () => select(code, true);
+  b.ondragstart = e => { dragFrom = code; e.dataTransfer.setData("text/plain", JSON.stringify({ from: code })); };
+  b.ondragend = () => { dragFrom = null; };
+  b.ondragover = e => { e.preventDefault(); b.classList.add("drop"); };
+  b.ondragleave = () => b.classList.remove("drop");
+  b.ondrop = e => { e.preventDefault(); b.classList.remove("drop"); handleDrop(code, e.dataTransfer.getData("text/plain")); };
   return b;
+}
+
+function handleDrop(code, raw) {
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { return; }
+  const binds = prof().bindings;
+  if (data.from) {
+    if (data.from === code) return;
+    const a = binds[data.from], b = binds[code];
+    if (b) binds[data.from] = b; else delete binds[data.from];
+    if (a) binds[code] = a; else delete binds[code];
+    selected = code;
+    save().then(() => select(code, true));
+    return;
+  }
+  applyItem(code, data);
+}
+
+function applyItem(code, item) {
+  // A library item either is complete (save right away) or needs details (open the inspector on it).
+  if (item.value === "" || item.value === undefined) { select(code, true, item.type); return; }
+  const cur = { ...(prof().bindings[code] || {}) };
+  delete cur.type; delete cur.value; delete cur.label;
+  prof().bindings[code] = { ...cur, type: item.type, value: item.value, label: item.label || "" };
+  slot = "tap";
+  save().then(() => { select(code, true); msg(t("ed.saved")); });
 }
 
 function renderTabs() {
@@ -849,7 +1005,28 @@ function renderTabs() {
     tb.title = p.id === activeProfile ? t("prof.activeNow") : t("prof.pick");
     tb.onclick = () => { editing = p.id; selected = null; dirty = false; renderPad(); emptyEditor(); };
     return tb;
+  }), Object.assign(document.createElement("button"), {
+    className: "tab add", textContent: "+ " + t("keys.forApp"),
+    onclick: () => { const pk = $("app-picker"); pk.hidden = !pk.hidden; if (!pk.hidden) renderAppPicker(); },
   }));
+}
+
+function renderAppPicker() {
+  const used = new Set(cfg.profiles.flatMap(p => p.apps));
+  const apps = recentApps.filter(a => !used.has(a) && !["pythonw.exe", "numpaddeck.exe", "msedge.exe"].includes(a));
+  const pk = $("app-picker");
+  pk.innerHTML = `<span class="hint">${esc(apps.length ? t("keys.forAppHint") : t("keys.forAppEmpty"))}</span>`;
+  for (const a of apps) {
+    const c = document.createElement("button");
+    c.className = "app"; c.textContent = a;
+    c.onclick = () => {
+      const name = a.replace(/\.exe$/i, "");
+      const p = { id: "p" + Date.now(), name: name.charAt(0).toUpperCase() + name.slice(1), apps: [a], bindings: {} };
+      cfg.profiles.push(p); editing = p.id; selected = null; pk.hidden = true;
+      save().then(emptyEditor);
+    };
+    pk.append(c);
+  }
 }
 
 function renderPad() {
@@ -874,12 +1051,24 @@ function paintKeys(down) {
   document.querySelectorAll("#pad .key").forEach(k => {
     const code = k.dataset.code;
     const b = effective(code), own = prof().bindings[code];
-    k.classList.toggle("bound", hasAction(b));
-    k.classList.toggle("inherited", hasAction(b) && !hasAction(own));
+    const bound = hasAction(b);
+    k.classList.toggle("bound", bound);
+    k.classList.toggle("inherited", bound && !hasAction(own));
     k.classList.toggle("sel", code === selected);
     k.classList.toggle("down", down.includes(code));
     k.classList.toggle("on", isOn(b));
     k.classList.toggle("learn-mark", !!S.learn && S.learn === k.dataset.slot);
+    k.draggable = !!(own && hasAction(own));
+    const color = !isOn(b) && b?.color;
+    k.classList.toggle("colored", !!color);
+    k.style.background = color || "";
+    const icon = "#" + ICONS[b?.type || b?.hold?.type || "hotkey"];
+    const use = k.querySelector(".ico use"), img = k.querySelector(".ico-img");
+    if (use.getAttribute("href") !== icon) use.setAttribute("href", icon);
+    const custom = bound && b.icon ? "/icons/" + b.icon : "";
+    if (img.getAttribute("src") !== custom) { custom ? img.setAttribute("src", custom) : img.removeAttribute("src"); }
+    img.hidden = !custom;
+    k.querySelector(".ico").style.display = custom ? "none" : "";
     const small = k.querySelector("small");
     const text = b?.type ? (b.label || (b.type === "multi" ? t("multi.summary", { n: (b.value || []).length }) : b.value)) : "";
     const hold = b?.hold?.type ? t("act.long") + ": " + (b.hold.label || (typeof b.hold.value === "string" ? b.hold.value : t("type." + b.hold.type))) : "";
@@ -889,6 +1078,87 @@ function paintKeys(down) {
     }
   });
 }
+
+/* ---------- action library ---------- */
+function libraryItems() {
+  const item = (type, value, name, sub, label) => ({ type, value, name, sub, label: label ?? name });
+  const cats = [
+    { id: "general", items: TYPES.filter(ty => ["hotkey", "multi", "text", "run", "webhook", "cmd"].includes(ty))
+        .map(ty => item(ty, "", t("type." + ty), t("type." + ty + ".s"), "")) },
+    { id: "media", items: [
+        item("hotkey", "media_play_pause", t("lib.playPause"), t("type.hotkey")), item("hotkey", "media_next", t("lib.next"), t("type.hotkey")),
+        item("hotkey", "media_prev", t("lib.prev"), t("type.hotkey")), item("hotkey", "volume_up", t("lib.volUp"), t("type.hotkey")),
+        item("hotkey", "volume_down", t("lib.volDown"), t("type.hotkey")), item("hotkey", "volume_mute", t("lib.volMute"), t("type.hotkey"))] },
+    { id: "windows", items: [
+        item("system", "lock", t("ch.lock"), "Windows"), item("system", "monitor_off", t("ch.monitor_off"), "Windows"),
+        item("hotkey", "win+d", t("lib.desktop"), t("type.hotkey")), item("hotkey", "win+shift+s", t("lib.snip"), t("type.hotkey")),
+        item("profile", "_next", t("ch.next"), t("type.profile")),
+        ...cfg.profiles.map(p => item("profile", p.id, t("ch.toProfile", { p: p.name }), t("type.profile"), p.name))] },
+    { id: "discord", setup: !voice.configured, items: [
+        item("discord", "mute", t("lib.dMute"), "Discord", "Mute"), item("discord", "deafen", t("lib.dDeafen"), "Discord", "Deafen")] },
+    { id: "homeassistant", setup: !S.integrations.homeassistant.configured, items: Object.entries(haList)
+        .sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, e]) => item("homeassistant", id, e.name, id.split(".")[0] + " · " + (haState[id] ?? e.state))) },
+    { id: "obs", setup: !S.integrations.obs.configured, items: [
+        item("obs", "record", t("ch.record"), "OBS"), item("obs", "stream", t("ch.stream"), "OBS"),
+        ...(obsInfo?.scenes || []).map(s => item("obs", "scene:" + s, s, t("lib.scene"))),
+        ...(obsInfo?.inputs || []).map(i => item("obs", "mute:" + i, i, t("lib.muteInput")))] },
+  ];
+  return cats;
+}
+
+let libOpen = null;
+try { libOpen = JSON.parse(load("libOpen")); } catch (e) {}
+libOpen = libOpen || { general: true, media: true, windows: false, discord: true, homeassistant: true, obs: false };
+
+function renderLibrary() {
+  if (!cfg) return;
+  const q = $("lib-search").value.trim().toLowerCase();
+  const host = $("library");
+  const scroll = host.scrollTop;
+  host.innerHTML = "";
+  for (const cat of libraryItems()) {
+    const items = q ? cat.items.filter(it => (it.name + " " + it.sub).toLowerCase().includes(q)) : cat.items;
+    if (q && !items.length) continue;
+    const d = document.createElement("details");
+    d.className = "lib-cat"; d.open = q ? true : !!libOpen[cat.id];
+    d.innerHTML = `<summary>${esc(t("lib.cat." + cat.id))} <span class="count">${items.length || ""}</span><svg class="chev"><use href="#i-chev"/></svg></summary>`;
+    d.ontoggle = () => { if (!q) { libOpen[cat.id] = d.open; store("libOpen", JSON.stringify(libOpen)); } };
+    if (cat.setup && !items.length) {
+      const e = document.createElement("p"); e.className = "lib-empty";
+      e.innerHTML = `${esc(t("lib.notConnected"))} <a href="#integrationen">${esc(t("int.setupBtn"))}</a>`;
+      d.append(e);
+    } else if (!items.length) {
+      const e = document.createElement("p"); e.className = "lib-empty"; e.textContent = t("ed.nothing"); d.append(e);
+    }
+    for (const it of items) {
+      const el = document.createElement("button");
+      el.className = "lib-item"; el.draggable = true;
+      el.innerHTML = `<span class="tile" style="background:${TYPE_TILE[it.type]}"><svg><use href="#${ICONS[it.type]}"/></svg></span><span><b></b><small></small></span>`;
+      el.querySelector("b").textContent = it.name;
+      el.querySelector("small").textContent = it.sub;
+      el.title = t("lib.dragTip");
+      el.ondragstart = e => e.dataTransfer.setData("text/plain", JSON.stringify(it));
+      el.onclick = () => { if (selected) applyItem(selected, it); else msg(t("lib.pickKey")); };
+      d.append(el);
+    }
+    host.append(d);
+  }
+  host.scrollTop = scroll;
+}
+$("lib-search").oninput = renderLibrary;
+
+document.addEventListener("keydown", e => {
+  if (view() !== "tasten" || !selected || e.target.closest("input, select, textarea")) return;
+  const binds = prof().bindings;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && binds[selected]) {
+    clipboard = JSON.parse(JSON.stringify(binds[selected])); msg(t("lib.copied"));
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && clipboard) {
+    binds[selected] = JSON.parse(JSON.stringify(clipboard)); save().then(() => { select(selected, true); msg(t("lib.pasted")); });
+  } else if (e.key === "Delete" && binds[selected]) {
+    delete binds[selected]; save().then(() => { select(selected, true); msg(t("ed.deleted")); });
+  } else return;
+  e.preventDefault();
+});
 
 function emptyEditor() {
   $("editor").innerHTML = `<div class="empty"><b>${esc(t("ed.empty"))}</b>${esc(t("ed.emptyHint"))}</div>`;
@@ -947,15 +1217,15 @@ function renderSteps(steps, host, markDirty) {
   });
 }
 
-function select(code, manual) {
+function select(code, manual, presetType) {
   if (dirty && !manual) return;
   if (selected !== code) slot = "tap";
   selected = code; dirty = false;
   const full = prof().bindings[code] || {};
   const b = (slot === "hold" ? full.hold : full) || {};
   const inherited = !hasAction(full) && prof() !== std() && std().bindings[code];
-  let type = b.type || "hotkey";
-  let steps = type === "multi" ? JSON.parse(JSON.stringify(b.value || [])) : [];
+  let type = presetType || b.type || "hotkey";
+  let steps = type === "multi" && !presetType ? JSON.parse(JSON.stringify(b.value || [])) : [];
   if (type === "homeassistant" || steps.some(s => s.type === "homeassistant")) loadHa();
   if ((type === "obs" || steps.some(s => s.type === "obs")) && !obsInfo) loadObs().then(() => { if (selected === code && !dirty) select(code, true); });
   const slotInfo = slotOf(code), isFree = cfg.layout === "free";
@@ -973,18 +1243,34 @@ function select(code, manual) {
       </div>
       <small>${esc(slot === "hold" ? t("ed.holdHint") : t("ed.tapHint"))}</small>
     </div>
-    <div class="card-body">
-      <label class="field" style="margin-top:0">${esc(t("ed.action"))}</label>
-      <div class="types" role="group">${TYPES.map(v =>
-        `<button class="type" data-type="${v}"><svg><use href="#${ICONS[v]}"/></svg><span>${esc(t("type." + v))}<small>${esc(t("type." + v + ".s"))}</small></span></button>`).join("")}</div>
-      <label class="field" id="f-value-label">${esc(t("ed.what"))}</label>
-      <div class="with-btn" id="f-value-row"><select id="f-method"><option>GET</option><option>POST</option></select><div id="f-value-slot" style="flex:1;min-width:0"></div><button class="btn" id="b-rec">${esc(t("ed.record"))}</button></div>
-      <div id="f-multi" hidden><div class="steps-list" id="f-steps"></div>
-        <div class="row-btns"><button class="btn" id="b-add-step"><svg><use href="#i-plus"/></svg>${esc(t("multi.add"))}</button><button class="btn" id="b-add-delay"><svg><use href="#i-clock"/></svg>${esc(t("multi.addDelay"))}</button></div></div>
-      <p class="hint" id="f-hint"></p>
-      <label class="field" for="f-label">${esc(t("ed.name"))}</label>
-      <input id="f-label" maxlength="24" placeholder="${esc(t("ed.namePh"))}">
-      ${isFree ? `<label class="field" for="f-keyname">${esc(t("ed.keyName"))}</label><input id="f-keyname" maxlength="10" placeholder="#${esc(code)}">` : ""}
+    <div class="card-body insp-grid">
+      <div>
+        <label class="field">${esc(t("ed.action"))}</label>
+        <div class="types" role="group">${TYPES.map(v =>
+          `<button class="type" data-type="${v}"><svg><use href="#${ICONS[v]}"/></svg><span>${esc(t("type." + v))}<small>${esc(t("type." + v + ".s"))}</small></span></button>`).join("")}</div>
+        <label class="field" id="f-value-label">${esc(t("ed.what"))}</label>
+        <div class="with-btn" id="f-value-row"><select id="f-method"><option>GET</option><option>POST</option></select><div id="f-value-slot" style="flex:1;min-width:0"></div><button class="btn" id="b-rec">${esc(t("ed.record"))}</button></div>
+        <div id="f-multi" hidden><div class="steps-list" id="f-steps"></div>
+          <div class="row-btns"><button class="btn" id="b-add-step"><svg><use href="#i-plus"/></svg>${esc(t("multi.add"))}</button><button class="btn" id="b-add-delay"><svg><use href="#i-clock"/></svg>${esc(t("multi.addDelay"))}</button></div></div>
+        <p class="hint" id="f-hint"></p>
+      </div>
+      <div>
+        <label class="field" for="f-label">${esc(t("ed.name"))}</label>
+        <input id="f-label" maxlength="24" placeholder="${esc(t("ed.namePh"))}">
+        <label class="field">${esc(t("ed.color"))}</label>
+        <div class="swatches" id="f-colors"></div>
+        <label class="field">${esc(t("ed.icon"))}</label>
+        <div class="icon-row">
+          <div class="icon-prev" id="f-icon-prev"></div>
+          <button class="btn" id="b-icon-up">${esc(t("ed.iconUpload"))}</button>
+          <button class="btn" id="b-icon-auto">${esc(t("ed.iconAuto"))}</button>
+          <button class="btn ghost danger" id="b-icon-del">${esc(t("ed.iconRemove"))}</button>
+          <input type="file" id="f-icon-file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.ico" hidden>
+        </div>
+        <p class="hint" id="f-icon-hint"></p>
+        ${isFree ? `<label class="field" for="f-keyname">${esc(t("ed.keyName"))}</label><input id="f-keyname" maxlength="10" placeholder="#${esc(code)}">` : ""}
+        <p class="hint" style="margin-top:16px">${esc(t("ed.shortcuts"))}</p>
+      </div>
     </div>
     <div class="form-foot">
       <button class="btn primary" id="b-save">${esc(t("ed.save"))}</button>
@@ -998,6 +1284,49 @@ function select(code, manual) {
   $("f-sub").textContent = t("ed.profile", { p: prof().name }) + (inherited ? t("ed.inherits", { a: inherited.label || inherited.value }) : "");
   ed.querySelectorAll("[data-slot]").forEach(s => s.onclick = () => { slot = s.dataset.slot; select(code, true); });
   $("f-label").value = b.label || "";
+  if (presetType) dirty = true;
+  const colorNow = full.color || "";
+  $("f-colors").innerHTML = [""].concat(COLORS).map(c =>
+    `<button class="swatch${c ? "" : " none"}" data-color="${c}" aria-pressed="${c === colorNow}" title="${esc(c ? c : t("ed.noColor"))}" style="${c ? "background:" + c : ""}"></button>`).join("");
+  $("f-colors").querySelectorAll("[data-color]").forEach(sw => sw.onclick = () => {
+    const cur = prof().bindings[code];
+    if (!cur) return msg(t("ed.colorNeedsAction"), true);
+    if (sw.dataset.color) cur.color = sw.dataset.color; else delete cur.color;
+    const keepDirty = dirty;
+    save().then(() => { if (!keepDirty) select(code, true); else { $("f-colors").querySelectorAll("[data-color]").forEach(x => x.setAttribute("aria-pressed", x === sw)); dirty = true; } });
+  });
+  const iconTarget = full.type === "run" ? full.value : full.type === "webhook" ? String(full.value).replace(/^(GET|POST) /, "") : "";
+  $("f-icon-prev").innerHTML = full.icon ? `<img src="/icons/${esc(full.icon)}" alt="">` : `<svg><use href="#${ICONS[full.type || "hotkey"]}"/></svg>`;
+  $("b-icon-del").hidden = !full.icon;
+  $("b-icon-auto").disabled = !iconTarget;
+  $("f-icon-hint").textContent = t("ed.iconHint");
+  const setIcon = name => {
+    const cur = prof().bindings[code];
+    if (!cur) return msg(t("ed.colorNeedsAction"), true);
+    if (name) cur.icon = name; else delete cur.icon;
+    save().then(() => select(code, true));
+  };
+  const iconRequest = async (path, body) => {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await r.json();
+    if (res.error) return msg(fmtErr(res.error), true);
+    setIcon(res.name);
+  };
+  $("b-icon-up").onclick = () => { if (!prof().bindings[code]) return msg(t("ed.colorNeedsAction"), true); $("f-icon-file").click(); };
+  $("f-icon-file").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 1024 * 1024) return msg(t("err.icon_invalid"), true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = reader.result;
+      if (file.name.toLowerCase().endsWith(".ico")) data = data.replace(/^data:[^;]*;/, "data:image/x-icon;");
+      iconRequest("/api/icon", { data });
+    };
+    reader.readAsDataURL(file);
+  };
+  $("b-icon-auto").onclick = () => { msg(t("ed.iconLoading")); iconRequest("/api/icon/fetch", { target: iconTarget }); };
+  $("b-icon-del").onclick = () => setIcon(null);
   if (isFree) {
     $("f-keyname").value = cfg.key_names[code] || "";
     $("b-remove-key").onclick = () => { cfg.keys = cfg.keys.filter(k => k !== code); selected = null; save().then(emptyEditor); };
@@ -1067,6 +1396,7 @@ function select(code, manual) {
     else { delete cur.type; delete cur.value; delete cur.label; if (action) Object.assign(cur, action); }
     if (hasAction(cur)) prof().bindings[code] = cur; else delete prof().bindings[code];
   };
+  renderLibrary();
   $("b-save").onclick = () => {
     if (isFree) { const n = $("f-keyname").value.trim(); if (n) cfg.key_names[code] = n; else delete cfg.key_names[code]; }
     const v = value();
@@ -1273,12 +1603,13 @@ async function poll() {
       setLanguage(pickLang(cfg.language));
       emptyEditor();
       if (s.integrations.homeassistant.configured) loadHa();
+      if (s.integrations.obs.configured) loadObs();
     } else {
       // Server-side changes (device picked by key press, keys learned) flow back into the local copy.
-      const learnedChanged = JSON.stringify([s.config.device, s.config.keymap, s.config.keys]) !== JSON.stringify([cfg.device, cfg.keymap, cfg.keys]);
+      const learnedChanged = JSON.stringify([s.config.device, s.config.keymap, s.config.keys, s.config.passthrough_unbound]) !== JSON.stringify([cfg.device, cfg.keymap, cfg.keys, cfg.passthrough_unbound]);
       if (learnedChanged && !dirty) {
         const learnedSlot = learnTarget && s.config.keymap[learnTarget] !== cfg.keymap[learnTarget];
-        Object.assign(cfg, { device: s.config.device, keymap: s.config.keymap, keys: s.config.keys });
+        Object.assign(cfg, { device: s.config.device, keymap: s.config.keymap, keys: s.config.keys, passthrough_unbound: s.config.passthrough_unbound });
         renderPad();
         if (learnedSlot) { const c = codeOf(learnTarget); learnTarget = null; select(c, true); msg(t("ed.learned", { c })); }
       }
@@ -1298,7 +1629,14 @@ async function poll() {
     $("pad").classList.toggle("paused", paused);
     $("s-auto").checked = s.autostart;
     $("s-pass").checked = cfg.passthrough_unbound !== false;
+    $("s-osd").checked = cfg.osd !== false;
 
+    const dc = s.device_changed, showDc = !!(dc && dc.previous && s.now - dc.t < 60);
+    if (!$("dev-undo").hidden) $("dev-banner").hidden = !showDc;
+    if (showDc) {
+      const name = (s.keyboards || []).find(k => k.match === cfg.device)?.name || cfg.device;
+      $("dev-banner-text").textContent = t("dev.changed", { n: name });
+    }
     const err = s.last_error;
     $("err-banner").hidden = !err;
     if (err) $("err-text").textContent = t("err.banner", { a: err.action || "", e: fmtErr(err) });

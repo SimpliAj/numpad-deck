@@ -8,7 +8,12 @@ from . import paths
 def main():
     paths.migrate_legacy()
 
-    from . import desktop, engine, server, state
+    from . import desktop, engine, osd, server, state
+
+    # Used by the installer and uninstaller, which must not start the app itself.
+    if "--autostart" in sys.argv or "--no-autostart" in sys.argv:
+        desktop.set_autostart("--autostart" in sys.argv)
+        return
     from .integrations import homeassistant, obs
     from .integrations.discord import client as discord
 
@@ -27,6 +32,7 @@ def main():
 
     if obs.configured():
         obs.status = "configured"
+    osd.start()
     for target in (engine.capture_loop, state.watch_foreground, homeassistant.watch, httpd.serve_forever):
         threading.Thread(target=target, daemon=True).start()
     if discord.configured():

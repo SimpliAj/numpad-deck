@@ -4,7 +4,7 @@ import subprocess
 import threading
 import time
 
-from . import actions, driver
+from . import actions, driver, osd
 from .errors import describe
 from .state import active_profile, find_binding, lock, save_config, state
 
@@ -40,12 +40,40 @@ def device_name(match):
     return _names[match]
 
 
+def osd_message(action):
+    """Text and on/off state for the on-screen toast after an action ran."""
+    from .desktop import language
+    from .integrations import homeassistant
+    from .integrations.discord import client as discord
+
+    words = osd.TEXT[language()]
+    kind, value, label = action.get("type"), action.get("value"), action.get("label")
+    if kind == "discord":
+        if value == "deafen":
+            deaf = discord.voice.get("deaf")
+            return words["deaf_on" if deaf else "deaf_off"], "off" if deaf else "on"
+        muted = discord.voice.get("mute")
+        return words["mic_off" if muted else "mic_on"], "off" if muted else "on"
+    if kind == "homeassistant" and value in homeassistant.entities:
+        e = homeassistant.entities[value]
+        on = e["state"] == "on"
+        return f"{label or e['name']}: {words['on' if on else 'off']}", "on" if on else "off"
+    if kind == "profile":
+        cfg = state["config"]
+        return next((p["name"] for p in cfg["profiles"] if p["id"] == state["manual_profile"]), label or ""), None
+    return label or (value if isinstance(value, str) else ""), None
+
+
 def fire(action, entry=None, kind="tap"):
     if entry is not None:
         entry.update(action=action.get("label") or (action.get("value") if isinstance(action.get("value"), str) else ""),
                      type=action.get("type"), kind=kind, ok=True)
     try:
         actions.run(action)
+        if state["config"].get("osd", True):
+            text, on = osd_message(action)
+            if text:
+                osd.show(text, on)
     except Exception as e:
         err = describe(e)
         if entry is not None:
@@ -70,6 +98,17 @@ class Press:
         self.timer.cancel()
         if not self.fired and self.binding.get("type"):
             threading.Thread(target=fire, args=(self.binding, self.entry), daemon=True).start()
+
+
+def change_device(cfg, match):
+    """Switch the deck device. Unassigned keys type normally afterwards, so picking the main keyboard
+    by mistake never locks it; the dashboard offers an undo."""
+    if match == cfg.get("device"):
+        return
+    state["device_changed"] = {"previous": cfg.get("device", ""), "t": time.time()}
+    cfg["device"] = match
+    cfg["passthrough_unbound"] = True
+    save_config(cfg)
 
 
 def _learn(cfg, slot, key_id):
@@ -119,9 +158,7 @@ def capture_loop():
         if state["identify"] and device not in targets:
             driver.send(ctx, device, stroke)
             if not up:
-                cfg = state["config"]
-                cfg["device"] = device_match(driver.hardware_id(ctx, device))
-                save_config(cfg)
+                change_device(state["config"], device_match(driver.hardware_id(ctx, device)))
                 state["identify"] = False
                 last_scan = 0
             continue

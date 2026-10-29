@@ -44,14 +44,15 @@ Name: "{group}\Numpad Deck"; Filename: "{app}\NumpadDeck.exe"
 Name: "{group}\{cm:UninstallProgram,Numpad Deck}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Numpad Deck"; Filename: "{app}\NumpadDeck.exe"; Tasks: desktopicon
 
-[Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Numpad Deck"; \
-  ValueData: """{app}\NumpadDeck.exe"""; Flags: uninsdeletevalue; Tasks: autostart
-
 [Run]
 Filename: "{app}\driver\install-interception.exe"; Parameters: "/install"; StatusMsg: "{cm:DriverNote}"; \
   Flags: runhidden waituntilterminated; Check: DriverMissing
-Filename: "{app}\NumpadDeck.exe"; Description: "{cm:LaunchProgram,Numpad Deck}"; Flags: nowait postinstall skipifsilent; Check: not DriverWasInstalled
+; The app writes its own autostart entry; run it as the signed-in user so it lands in their registry.
+Filename: "{app}\NumpadDeck.exe"; Parameters: "--autostart"; Flags: runasoriginaluser waituntilterminated; Tasks: autostart
+Filename: "{app}\NumpadDeck.exe"; Description: "{cm:LaunchProgram,Numpad Deck}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: not DriverWasInstalled
+
+[UninstallRun]
+Filename: "{app}\NumpadDeck.exe"; Parameters: "--no-autostart"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutostart"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

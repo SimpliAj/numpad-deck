@@ -1,0 +1,76 @@
+"""Custom key icons: uploads, website favicons and program icons, stored in the user's data folder."""
+import base64
+import hashlib
+import os
+import re
+import subprocess
+import urllib.parse
+import urllib.request
+
+from . import paths
+from .errors import ActionError
+
+DIR = paths.DATA / "icons"
+MAX_BYTES = 1024 * 1024
+TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif",
+         "image/svg+xml": "svg", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico"}
+CONTENT_TYPES = {ext: mime for mime, ext in TYPES.items()}
+NAME = re.compile(r"^[0-9a-f]{20}\.(png|jpg|webp|gif|svg|ico)$")
+
+
+def _store(data, ext):
+    if not data or len(data) > MAX_BYTES:
+        raise ActionError("icon_invalid")
+    DIR.mkdir(parents=True, exist_ok=True)
+    name = f"{hashlib.sha1(data).hexdigest()[:20]}.{ext}"
+    (DIR / name).write_bytes(data)
+    return name
+
+
+def save_data_url(data_url):
+    m = re.match(r"^data:([\w/+.-]+);base64,(.+)$", data_url, re.S)
+    if not m or m.group(1) not in TYPES:
+        raise ActionError("icon_invalid")
+    return _store(base64.b64decode(m.group(2)), TYPES[m.group(1)])
+
+
+def from_website(target):
+    host = urllib.parse.urlparse(target if "://" in target else "https://" + target).hostname
+    if not host:
+        raise ActionError("icon_not_found")
+    req = urllib.request.Request(f"https://icons.duckduckgo.com/ip3/{host}.ico", headers={"User-Agent": "NumpadDeck"})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return _store(r.read(), "ico")
+    except OSError:
+        raise ActionError("icon_not_found")
+
+
+def from_program(path):
+    # System.Drawing extracts the icon Explorer shows for a file (exe, lnk, documents).
+    ps = ("Add-Type -AssemblyName System.Drawing; $i = [System.Drawing.Icon]::ExtractAssociatedIcon($env:ND_ICON_PATH); "
+          "$m = New-Object System.IO.MemoryStream; $i.ToBitmap().Save($m, [System.Drawing.Imaging.ImageFormat]::Png); "
+          "[Convert]::ToBase64String($m.ToArray())")
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=20,
+                             env={**os.environ, "ND_ICON_PATH": path}, creationflags=subprocess.CREATE_NO_WINDOW)
+        data = base64.b64decode(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip() else b""
+    except (OSError, subprocess.SubprocessError, ValueError):
+        data = b""
+    if not data:
+        raise ActionError("icon_not_found")
+    return _store(data, "png")
+
+
+def fetch(target):
+    """Icon for an "open" action: a program's own icon, or the favicon of a website."""
+    target = target.strip().strip('"')
+    if re.match(r"^https?://", target, re.I) or re.match(r"^[\w-]+(\.[\w-]+)+(/|$)", target):
+        return from_website(target)
+    return from_program(target)
+
+
+def read(name):
+    if not NAME.match(name) or not (DIR / name).exists():
+        return None, None
+    return (DIR / name).read_bytes(), CONTENT_TYPES[name.rsplit(".", 1)[1]]
