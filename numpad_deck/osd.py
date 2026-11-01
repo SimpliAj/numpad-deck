@@ -13,9 +13,6 @@ TEXT = {
     "de": {"mic_off": "Mikro stumm", "mic_on": "Mikro an", "deaf_on": "Ton aus", "deaf_off": "Ton an", "on": "an", "off": "aus", "layer": "Ebene"},
     "en": {"mic_off": "Mic muted", "mic_on": "Mic on", "deaf_on": "Deafened", "deaf_off": "Sound on", "on": "on", "off": "off", "layer": "Layer"},
 }
-# Fallback glyph per action type when a key has no picture icon.
-GLYPHS = {"hotkey": "⌨", "multi": "≣", "toggle": "⇄", "discord": "🎙", "homeassistant": "⌂", "obs": "●", "audio": "🔊",
-          "appvol": "♪", "sound": "♫", "run": "↗", "text": "T", "webhook": "⛓", "system": "▣", "profile": "⇆", "layer": "⧉", "cmd": ">_"}
 pad_visible = False
 
 
@@ -45,24 +42,13 @@ def _no_activate(widget):
     user32.SetWindowLongW(hwnd, -20, style | 0x08000000 | 0x20 | 0x80 | 0x8 | 0x80000)
 
 
-def _rounded(canvas, x1, y1, x2, y2, r, fill):
-    # Two rectangles plus four corner circles: unlike a smoothed polygon this covers the whole area,
-    # so nothing behind the overlay shows through the transparent window color.
-    d = 2 * r
-    canvas.create_rectangle(x1 + r, y1, x2 - r, y2, fill=fill, width=0)
-    canvas.create_rectangle(x1, y1 + r, x2, y2 - r, fill=fill, width=0)
-    for cx, cy in ((x1, y1), (x2 - d, y1), (x1, y2 - d), (x2 - d, y2 - d)):
-        canvas.create_oval(cx, cy, cx + d, cy + d, fill=fill, width=0)
-
-
-def _icon(path, size):
-    from PIL import Image, ImageTk
+def _round_corners(widget):
+    # DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2 (Windows 11; ignored elsewhere).
     try:
-        img = Image.open(path).convert("RGBA")
-    except OSError:
-        return None
-    img.thumbnail((size, size), Image.LANCZOS)
-    return ImageTk.PhotoImage(img)
+        hwnd = ctypes.windll.user32.GetParent(widget.winfo_id())
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(ctypes.c_int(2)), 4)
+    except (AttributeError, OSError):
+        pass
 
 
 def run():
@@ -89,14 +75,14 @@ def run():
     win.update_idletasks()
     _no_activate(win)
 
-    # Pad overlay; the transparent color makes the canvas corners see-through.
+    # Pad overlay: shows an image rendered by pad_render; Windows 11 rounds the window corners.
     pad = overlay_window()
-    pad.configure(bg="#010203")
-    pad.attributes("-transparentcolor", "#010203")
-    canvas = tk.Canvas(pad, bg="#010203", highlightthickness=0)
-    canvas.pack()
+    pad.configure(bg="#1a232c")
+    picture = tk.Label(pad, bd=0, bg="#1a232c")
+    picture.pack()
     pad.update_idletasks()
     _no_activate(pad)
+    _round_corners(pad)
     images = []
     jobs = {"toast": None, "pad": None}
 
@@ -115,47 +101,22 @@ def run():
             jobs[key] = root.after(ms, fade, target, key, 0.9)
 
     def draw_pad(data):
-        canvas.delete("all")
-        images.clear()
-        K, G, P, HEAD = 78, 8, 16, 36
-        cols, rows = data["cols"], max(data["rows"], 1)
-        W = P * 2 + cols * K + (cols - 1) * G
-        H = P * 2 + HEAD + rows * K + (rows - 1) * G
-        canvas.config(width=W, height=H)
-        _rounded(canvas, 0, 0, W, H, 22, fill="#2a3643")
-        _rounded(canvas, 1, 1, W - 1, H - 1, 21, fill="#1a232c")
-        canvas.create_text(P + 2, P + 12, anchor="w", text=data["title"], fill="#e6ebf0", font=("Segoe UI Semibold", 13))
-        for k in data["keys"]:
-            x = P + k["x"] * (K + G)
-            y = P + HEAD + k["y"] * (K + G)
-            w = k["w"] * K + (k["w"] - 1) * G
-            h = k["h"] * K + (k["h"] - 1) * G
-            if k["on"]:
-                fill, ink, sub = "#f2b544", "#2a2110", "#2a2110"
-            elif k["color"]:
-                fill, ink, sub = k["color"], "#ffffff", "#ffffff"
-            elif k["bound"]:
-                fill, ink, sub = "#dfe4ea", "#26303a", "#26303a"
-            else:
-                fill, ink, sub = "#212c37", "#5f6d7b", "#5f6d7b"
-            _rounded(canvas, x, y + 3, x + w, y + h, 12, fill="#0c1116")
-            _rounded(canvas, x, y, x + w, y + h - 3, 12, fill=fill)
-            canvas.create_text(x + 8, y + 7, anchor="nw", text=k["legend"], fill=ink, font=("Segoe UI Semibold", 9 if k["bound"] else 15))
-            if not k["bound"]:
-                continue
-            cx, cy = x + w / 2, y + (h - 3) / 2 - 2
-            img = _icon(k["icon"], 30) if k["icon"] else None
-            if img:
-                images.append(img)
-                canvas.create_image(cx, cy, image=img)
-            else:
-                canvas.create_text(cx, cy, text=GLYPHS.get(k["type"], "•"), fill=ink, font=("Segoe UI Symbol", 16))
-            text = k["label"] if len(k["label"]) <= 13 else k["label"][:12] + "…"
-            canvas.create_text(x + 8, y + h - 9, anchor="sw", text=text, fill=sub, font=("Segoe UI Semibold", 9))
-        pad.update_idletasks()
-        sx = (pad.winfo_screenwidth() - W) // 2
-        sy = pad.winfo_screenheight() - H - 180  # leaves room for the toast below it
-        pad.geometry(f"{W}x{H}+{sx}+{sy}")
+        from PIL import ImageTk
+        from . import pad_render
+
+        image = ImageTk.PhotoImage(pad_render.render(data, data.get("scale")))
+        images[:] = [image]
+        picture.config(image=image)
+        W, H = image.width(), image.height()
+        sw, sh = pad.winfo_screenwidth(), pad.winfo_screenheight()
+        vertical, _, horizontal = (data.get("position") or "bottom").partition("-")
+        if vertical in ("left", "right", "center"):
+            vertical, horizontal = "middle", vertical
+        margin = 40
+        sx = {"left": margin, "right": sw - W - margin}.get(horizontal, (sw - W) // 2)
+        bottom_gap = 180 if horizontal not in ("left", "right") else margin  # room for the toast at the bottom centre
+        sy = {"top": margin, "middle": (sh - H) // 2}.get(vertical, sh - H - bottom_gap)
+        pad.geometry(f"{W}x{H}+{max(sx, 0)}+{max(sy, 0)}")
 
     def poll():
         try:

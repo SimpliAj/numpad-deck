@@ -27,6 +27,9 @@ DEFAULT_CONFIG = {
     "passthrough_unbound": True,
     "osd": True,
     "layer_overlay": True,
+    "overlay_position": "bottom",
+    "overlay_scale": 1.0,
+    "overlay_seconds": 8,
     "profiles": [{"id": "standard", "name": "Standard", "apps": [], "bindings": {}}],
 }
 

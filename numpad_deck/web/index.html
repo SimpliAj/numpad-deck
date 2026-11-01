@@ -474,6 +474,11 @@
   .lib-head { padding-bottom: 0; }
   .lib-head .search { margin-bottom: 0; }
   .lib-list { border-top: 1px solid var(--border); margin-top: 10px; }
+  .pos-grid { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 18px); gap: 4px; padding: 6px;
+    border: 2px solid var(--border); border-radius: 8px; background: var(--surface-2); flex: none; }
+  .pos-grid button { border: 0; border-radius: 4px; background: var(--border); cursor: pointer; padding: 0; }
+  .pos-grid button:hover { background: var(--faint); }
+  .pos-grid button[aria-checked="true"] { background: var(--accent); }
   .inspector .empty { padding: 28px 24px; text-align: center; color: var(--muted); }
   .inspector .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
   @media (max-width: 1080px) {
@@ -749,6 +754,18 @@
             <label class="switch"><input type="checkbox" id="s-layer-ov"><i></i></label>
           </div>
           <div class="setting">
+            <span><b data-i18n="set.ovPos"></b><small data-i18n="set.ovPosHint"></small></span>
+            <div class="pos-grid" id="ov-pos" role="radiogroup"></div>
+          </div>
+          <div class="setting">
+            <span><b data-i18n="set.ovSize"></b><small id="ov-size-val"></small></span>
+            <input type="range" id="ov-size" min="0.6" max="1.6" step="0.1" style="width:180px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0">
+          </div>
+          <div class="setting">
+            <span><b data-i18n="set.ovTime"></b><small data-i18n="set.ovTimeHint"></small></span>
+            <div class="row-btns" style="margin:0"><select id="ov-time" style="width:auto"></select><button class="btn" id="ov-preview" data-i18n="set.ovPreview"></button></div>
+          </div>
+          <div class="setting">
             <span><b data-i18n="set.backup"></b><small data-i18n="set.backupHint"></small></span>
             <div class="row-btns" style="margin:0"><button class="btn" id="s-export" data-i18n="set.export"></button><button class="btn" id="s-import" data-i18n="set.import"></button><input type="file" id="s-import-file" accept=".json,application/json" hidden></div>
           </div>
@@ -928,6 +945,25 @@ $("s-auto").onchange = e => post("/api/app", { autostart: e.target.checked });
 $("s-pass").onchange = e => { cfg.passthrough_unbound = e.target.checked; save(); };
 $("s-osd").onchange = e => { cfg.osd = e.target.checked; save(); };
 $("s-layer-ov").onchange = e => { cfg.layer_overlay = e.target.checked; save(); };
+const OV_POSITIONS = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
+function renderOverlaySettings() {
+  const pos = cfg.overlay_position || "bottom";
+  $("ov-pos").innerHTML = OV_POSITIONS.map(v => `<button role="radio" aria-checked="${v === pos}" data-pos="${v}" title="${esc(t("pos." + v))}"></button>`).join("");
+  $("ov-pos").querySelectorAll("[data-pos]").forEach(b => b.onclick = () => { cfg.overlay_position = b.dataset.pos; save().then(renderOverlaySettings); });
+  const scale = cfg.overlay_scale || 1;
+  if (document.activeElement !== $("ov-size")) $("ov-size").value = scale;
+  $("ov-size-val").textContent = Math.round(scale * 100) + " %";
+  const secs = cfg.overlay_seconds ?? 8;
+  $("ov-time").innerHTML = [3, 5, 8, 15, 30, 0].map(n => `<option value="${n}">${esc(n ? t("set.ovSeconds", { n }) : t("set.ovUntil"))}</option>`).join("");
+  $("ov-time").value = secs;
+}
+$("ov-size").oninput = e => { cfg.overlay_scale = +e.target.value; $("ov-size-val").textContent = Math.round(cfg.overlay_scale * 100) + " %"; };
+$("ov-size").onchange = () => save();
+$("ov-time").onchange = e => { cfg.overlay_seconds = +e.target.value; save(); };
+$("ov-preview").onclick = async () => {
+  await save();
+  post("/api/test", { action: { type: "system", value: "overview" } });
+};
 $("s-export").onclick = () => {
   const blob = new Blob([JSON.stringify({ app: "numpad-deck", version: S.version, config: cfg }, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `numpad-deck-${new Date().toISOString().slice(0, 10)}.json` });
@@ -1947,6 +1983,7 @@ async function poll() {
     $("s-pass").checked = cfg.passthrough_unbound !== false;
     $("s-osd").checked = cfg.osd !== false;
     $("s-layer-ov").checked = cfg.layer_overlay !== false;
+    if (view() === "einstellungen" && !document.activeElement?.closest(".setting")) renderOverlaySettings();
     if (s.icons_missing_png?.length) rasterize(s.icons_missing_png);
 
     const dc = s.device_changed, showDc = !!(dc && dc.previous && s.now - dc.t < 60);

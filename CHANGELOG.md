@@ -10,7 +10,7 @@ First version.
 - Long press and double tap: up to three actions per key; "repeat while held" for things like volume.
 - Layers: hold a layer key and every other key switches to its layer 2 assignment.
 - Two-state actions: each press alternates between A and B, the key lights up while B is active.
-- Pad overview: a key shows your whole pad as a picture on screen (colors, icons, labels, real arrangement); it also appears automatically while you hold the layer key, showing layer 2.
+- Pad overview: a key shows your whole pad as a picture on screen (colors, icons, labels, real arrangement); it also appears automatically while you hold the layer key, showing layer 2; position (9 spots), size (60–160 %) and duration are adjustable, with a preview.
 - Audio: switch the default output (e.g. headset ↔ speakers), change the volume of single apps (Spotify, Discord, …), play sound files.
 - Import from Stream Deck: turns one of your Stream Deck profiles into a Numpad Deck profile, icons included.
 - Update check against GitHub releases (active once the project is published).

@@ -102,7 +102,7 @@ class OverviewTest(EngineTestCase):
         state.state["layer"] = "2"
         with mock.patch("numpad_deck.desktop.language", return_value="en"):
             data = engine.pad_data()
-        self.assertEqual(data["title"], "Standard  ·  Layer 2")
+        self.assertEqual((data["title"], data["subtitle"]), ("Standard", "Layer 2"))
         self.assertEqual({k["legend"]: k for k in data["keys"]}["7"]["label"], "layer7")
 
     def test_overview_action_toggles_overlay(self):

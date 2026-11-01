@@ -106,16 +106,16 @@ def pad_data():
                      "on": bound and b.get("type") == "toggle" and f"{profile['id']}:{code}" in toggles})
     rows = max((k["y"] + k["h"] for k in keys), default=1)
     from .desktop import language
-    word = osd.TEXT[language()]["layer"]
-    title = profile["name"] + (f"  ·  {word} {state['layer']}" if state.get("layer") else "")
-    return {"title": title, "cols": 4, "rows": rows, "keys": keys}
+    subtitle = f"{osd.TEXT[language()]['layer']} {state['layer']}" if state.get("layer") else ""
+    return {"title": profile["name"], "subtitle": subtitle, "cols": 4, "rows": rows, "keys": keys,
+            "scale": cfg.get("overlay_scale", 1), "position": cfg.get("overlay_position", "bottom")}
 
 
 def toggle_overview():
     if osd.pad_visible:
         osd.hide_pad()
     else:
-        osd.show_pad(pad_data())
+        osd.show_pad(pad_data(), int(state["config"].get("overlay_seconds", 8)) * 1000)
 
 
 def fire(action, entry=None, kind="tap", ident=None):
