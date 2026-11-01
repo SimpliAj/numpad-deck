@@ -135,7 +135,7 @@ def run():
                     schedule(win, "toast", ms)
                 elif kind == "pad":
                     draw_pad(payload)
-                    pad.attributes("-alpha", 1.0)
+                    pad.attributes("-alpha", min(max(float(payload.get("opacity") or 1), 0.3), 1.0))
                     schedule(pad, "pad", ms)
                 elif kind == "hide":
                     schedule(pad, "pad", 0)

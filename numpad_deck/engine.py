@@ -11,6 +11,12 @@ from .state import NUMPAD_SLOTS, active_profile, find_binding, has_action, legen
 
 HOLD_SECONDS = 0.45
 DOUBLE_SECONDS = 0.3
+
+
+def _seconds(key, default):
+    """Timing from the settings (milliseconds), falling back to the defaults above."""
+    ms = state["config"].get(key)
+    return min(max(ms, 100), 2000) / 1000 if isinstance(ms, (int, float)) else default
 REPEAT_DELAY, REPEAT_EVERY = 0.4, 0.12
 _names = {}
 
@@ -108,7 +114,8 @@ def pad_data():
     from .desktop import language
     subtitle = f"{osd.TEXT[language()]['layer']} {state['layer']}" if state.get("layer") else ""
     return {"title": profile["name"], "subtitle": subtitle, "cols": 4, "rows": rows, "keys": keys,
-            "scale": cfg.get("overlay_scale", 1), "position": cfg.get("overlay_position", "bottom")}
+            "scale": cfg.get("overlay_scale", 1), "position": cfg.get("overlay_position", "bottom"),
+            "opacity": cfg.get("overlay_opacity", 1)}
 
 
 def toggle_overview():
@@ -166,7 +173,7 @@ class Press:
         self.done = self.waiting = self.repeating = False
         self.hold_timer = self.tap_timer = None
         if (binding.get("hold") or {}).get("type"):
-            self.hold_timer = threading.Timer(HOLD_SECONDS, self.hold)
+            self.hold_timer = threading.Timer(_seconds("hold_ms", HOLD_SECONDS), self.hold)
             self.hold_timer.start()
         elif binding.get("repeat") and binding.get("type"):
             self.repeating = True
@@ -203,7 +210,7 @@ class Press:
             return False
         if (self.b.get("double") or {}).get("type"):
             self.waiting = True
-            self.tap_timer = threading.Timer(DOUBLE_SECONDS, self.single)
+            self.tap_timer = threading.Timer(_seconds("double_ms", DOUBLE_SECONDS), self.single)
             self.tap_timer.start()
             return True
         self.single()

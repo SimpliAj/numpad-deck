@@ -30,6 +30,7 @@ DEFAULT_CONFIG = {
     "overlay_position": "bottom",
     "overlay_scale": 1.0,
     "overlay_seconds": 8,
+    "overlay_opacity": 1.0,
     "profiles": [{"id": "standard", "name": "Standard", "apps": [], "bindings": {}}],
 }
 

@@ -479,6 +479,19 @@
   .pos-grid button { border: 0; border-radius: 4px; background: var(--border); cursor: pointer; padding: 0; }
   .pos-grid button:hover { background: var(--faint); }
   .pos-grid button[aria-checked="true"] { background: var(--accent); }
+  .settings-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1060px; }
+  .settings-nav { position: sticky; top: 104px; display: grid; gap: 2px; }
+  .settings-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 600; }
+  .settings-nav a svg { width: 16px; height: 16px; flex: none; }
+  .settings-nav a:hover { background: var(--surface-2); color: var(--text); }
+  .settings-nav a[aria-current="true"] { background: var(--surface); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+  .set-sec { scroll-margin-top: 104px; }
+  .sub-sec { padding: 14px 20px 10px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .sub-sec b { display: block; font-size: 13px; }
+  .sub-sec small { color: var(--muted); font-size: 12.5px; }
+  .slider-val { display: flex; align-items: center; gap: 12px; }
+  .slider-val output { min-width: 52px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  @media (max-width: 900px) { .settings-layout { grid-template-columns: minmax(0, 1fr); } .settings-nav { display: none; } .slider-val input { width: 140px !important; } }
   .inspector .empty { padding: 28px 24px; text-align: center; color: var(--muted); }
   .inspector .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
   @media (max-width: 1080px) {
@@ -716,85 +729,129 @@
 
     <!-- Settings -->
     <main class="page" data-view="einstellungen" hidden>
-      <div class="stack">
-        <section class="card">
-          <div class="card-head"><div class="integ-logo" style="background:#f2b544;color:#2a2110"><svg><use href="#i-keys"/></svg></div><div class="titles"><h2 data-i18n="set.device"></h2><p data-i18n="set.deviceHint"></p></div>
-            <button class="btn" id="s-identify"><svg><use href="#i-search"/></svg><span data-i18n="set.identify"></span></button></div>
-          <div class="card-body">
-            <p class="hint" id="s-identify-wait" hidden data-i18n="onb.waiting" style="margin:0 0 12px"></p>
-            <label class="field" style="margin-top:0" data-i18n="set.keyboards"></label>
-            <div class="kb-list" id="kb-list"></div>
-          </div>
-          <div class="setting" style="border-top:1px solid var(--border)">
-            <span><b data-i18n="set.layout"></b><small data-i18n="set.layoutHint"></small></span>
-            <div class="seg" role="group"><button data-layout="numpad" data-i18n="set.layout.numpad"></button><button data-layout="free" data-i18n="set.layout.free"></button></div>
-          </div>
-          <div class="setting" id="learn-row">
-            <span><b data-i18n="set.learnAll"></b><small data-i18n="set.learnAllHint"></small></span>
-            <div class="row-btns" style="margin:0"><button class="btn ghost" id="s-reset-map" data-i18n="set.resetMap"></button><button class="btn" id="s-learn-all" data-i18n="set.learnAll"></button></div>
-          </div>
-          <div class="card-body" id="wizard-wrap" hidden style="padding-top:0"></div>
-        </section>
-        <section class="card">
-          <div class="card-head"><div class="integ-logo" style="background:#5e6b78"><svg><use href="#i-gear"/></svg></div><div class="titles"><h2 data-i18n="set.general"></h2><p data-i18n="set.generalHint"></p></div></div>
-          <div class="setting">
-            <span><b data-i18n="set.autostart"></b><small data-i18n="set.autostartHint"></small></span>
-            <label class="switch"><input type="checkbox" id="s-auto"><i></i></label>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.passthrough"></b><small data-i18n="set.passthroughHint"></small></span>
-            <label class="switch"><input type="checkbox" id="s-pass"><i></i></label>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.osd"></b><small data-i18n="set.osdHint"></small></span>
-            <label class="switch"><input type="checkbox" id="s-osd"><i></i></label>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.layerOverlay"></b><small data-i18n="set.layerOverlayHint"></small></span>
-            <label class="switch"><input type="checkbox" id="s-layer-ov"><i></i></label>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.ovPos"></b><small data-i18n="set.ovPosHint"></small></span>
-            <div class="pos-grid" id="ov-pos" role="radiogroup"></div>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.ovSize"></b><small id="ov-size-val"></small></span>
-            <input type="range" id="ov-size" min="0.6" max="1.6" step="0.1" style="width:180px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0">
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.ovTime"></b><small data-i18n="set.ovTimeHint"></small></span>
-            <div class="row-btns" style="margin:0"><select id="ov-time" style="width:auto"></select><button class="btn" id="ov-preview" data-i18n="set.ovPreview"></button></div>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.backup"></b><small data-i18n="set.backupHint"></small></span>
-            <div class="row-btns" style="margin:0"><button class="btn" id="s-export" data-i18n="set.export"></button><button class="btn" id="s-import" data-i18n="set.import"></button><input type="file" id="s-import-file" accept=".json,application/json" hidden></div>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.language"></b><small data-i18n="set.languageHint"></small></span>
-            <select id="s-lang" style="width:auto"></select>
-          </div>
-          <div class="setting">
-            <span><b data-i18n="set.theme"></b><small data-i18n="set.themeHint"></small></span>
-            <div class="seg" role="group"><button data-theme-set="light" data-i18n="set.light"></button><button data-theme-set="dark" data-i18n="set.dark"></button></div>
-          </div>
-        </section>
-        <section class="card">
-          <div class="card-head"><img class="logo" src="/logo.svg" alt="" style="width:40px;height:40px"><div class="titles"><h2>Numpad Deck <span class="badge plain" id="s-version"></span></h2><p data-i18n="about.tagline"></p></div></div>
-          <div class="card-body">
-            <div class="stat">
-              <div><small data-i18n="set.driver"></small><b id="s-driver">–</b></div>
-              <div><small data-i18n="set.hwid"></small><b id="s-hwid">–</b></div>
-              <div><small data-i18n="about.data"></small><b id="s-data">–</b></div>
+      <div class="settings-layout">
+        <nav class="settings-nav" id="settings-nav" aria-label="Einstellungen">
+          <a href="#set-device" data-sec="set-device"><svg><use href="#i-keys"/></svg><span data-i18n="set.device"></span></a>
+          <a href="#set-keys" data-sec="set-keys"><svg><use href="#i-command"/></svg><span data-i18n="set.keysTitle"></span></a>
+          <a href="#set-display" data-sec="set-display"><svg><use href="#i-win"/></svg><span data-i18n="set.display"></span></a>
+          <a href="#set-app" data-sec="set-app"><svg><use href="#i-gear"/></svg><span data-i18n="set.app"></span></a>
+          <a href="#set-data" data-sec="set-data"><svg><use href="#i-download"/></svg><span data-i18n="set.data"></span></a>
+          <a href="#set-about" data-sec="set-about"><svg><use href="#i-pulse"/></svg><span data-i18n="set.about"></span></a>
+        </nav>
+        <div class="stack">
+          <section class="card set-sec" id="set-device">
+            <div class="card-head"><div class="integ-logo" style="background:#f2b544;color:#2a2110"><svg><use href="#i-keys"/></svg></div><div class="titles"><h2 data-i18n="set.device"></h2><p data-i18n="set.deviceHint"></p></div>
+              <button class="btn" id="s-identify"><svg><use href="#i-search"/></svg><span data-i18n="set.identify"></span></button></div>
+            <div class="card-body">
+              <p class="hint" id="s-identify-wait" hidden data-i18n="onb.waiting" style="margin:0 0 12px"></p>
+              <label class="field" style="margin-top:0" data-i18n="set.keyboards"></label>
+              <div class="kb-list" id="kb-list"></div>
             </div>
-            <div class="row-btns" style="margin-top:16px">
+            <div class="setting" style="border-top:1px solid var(--border)">
+              <span><b data-i18n="set.layout"></b><small data-i18n="set.layoutHint"></small></span>
+              <div class="seg" role="group"><button data-layout="numpad" data-i18n="set.layout.numpad"></button><button data-layout="free" data-i18n="set.layout.free"></button></div>
+            </div>
+            <div class="setting" id="learn-row">
+              <span><b data-i18n="set.learnAll"></b><small data-i18n="set.learnAllHint"></small></span>
+              <div class="row-btns" style="margin:0"><button class="btn ghost" id="s-reset-map" data-i18n="set.resetMap"></button><button class="btn" id="s-learn-all" data-i18n="set.learnAll"></button></div>
+            </div>
+            <div class="card-body" id="wizard-wrap" hidden style="padding-top:0"></div>
+          </section>
+
+          <section class="card set-sec" id="set-keys">
+            <div class="card-head"><div class="integ-logo" style="background:#5e6b78"><svg><use href="#i-command"/></svg></div><div class="titles"><h2 data-i18n="set.keysTitle"></h2><p data-i18n="set.keysHint"></p></div></div>
+            <div class="setting">
+              <span><b data-i18n="set.passthrough"></b><small data-i18n="set.passthroughHint"></small></span>
+              <label class="switch"><input type="checkbox" id="s-pass"><i></i></label>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.holdMs"></b><small data-i18n="set.holdHint"></small></span>
+              <div class="slider-val"><input type="range" id="t-hold" min="200" max="1000" step="50" style="width:200px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0"><output id="t-hold-val"></output></div>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.doubleMs"></b><small data-i18n="set.doubleHint"></small></span>
+              <div class="slider-val"><input type="range" id="t-double" min="150" max="600" step="25" style="width:200px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0"><output id="t-double-val"></output></div>
+            </div>
+          </section>
+
+          <section class="card set-sec" id="set-display">
+            <div class="card-head"><div class="integ-logo" style="background:#0090ff"><svg><use href="#i-win"/></svg></div><div class="titles"><h2 data-i18n="set.display"></h2><p data-i18n="set.displayHint"></p></div></div>
+            <div class="setting">
+              <span><b data-i18n="set.osd"></b><small data-i18n="set.osdHint"></small></span>
+              <label class="switch"><input type="checkbox" id="s-osd"><i></i></label>
+            </div>
+            <div class="sub-sec"><b data-i18n="set.overviewHead"></b><small data-i18n="set.overviewHeadHint"></small></div>
+            <div class="setting">
+              <span><b data-i18n="set.layerOverlay"></b><small data-i18n="set.layerOverlayHint"></small></span>
+              <label class="switch"><input type="checkbox" id="s-layer-ov"><i></i></label>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.ovPos"></b><small data-i18n="set.ovPosHint"></small></span>
+              <div class="pos-grid" id="ov-pos" role="radiogroup"></div>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.ovSize"></b><small data-i18n="set.ovSizeHint"></small></span>
+              <div class="slider-val"><input type="range" id="ov-size" min="0.6" max="1.6" step="0.1" style="width:200px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0"><output id="ov-size-val"></output></div>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.ovOpacity"></b><small data-i18n="set.ovOpacityHint"></small></span>
+              <div class="slider-val"><input type="range" id="ov-opacity" min="0.4" max="1" step="0.05" style="width:200px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0"><output id="ov-opacity-val"></output></div>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.ovTime"></b><small data-i18n="set.ovTimeHint"></small></span>
+              <div class="slider-val"><label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap"><input type="checkbox" id="ov-until"><span data-i18n="set.ovUntil"></span></label>
+                <input type="range" id="ov-time" min="1" max="30" step="1" style="width:200px;accent-color:var(--accent);border:0;background:none;padding:0;min-height:0"><output id="ov-time-val"></output></div>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.ovPreviewTitle"></b><small data-i18n="set.ovPreviewHint"></small></span>
+              <button class="btn primary" id="ov-preview" data-i18n="set.ovPreview"></button>
+            </div>
+          </section>
+
+          <section class="card set-sec" id="set-app">
+            <div class="card-head"><div class="integ-logo" style="background:#46a758"><svg><use href="#i-gear"/></svg></div><div class="titles"><h2 data-i18n="set.app"></h2><p data-i18n="set.appHint"></p></div></div>
+            <div class="setting">
+              <span><b data-i18n="set.autostart"></b><small data-i18n="set.autostartHint"></small></span>
+              <label class="switch"><input type="checkbox" id="s-auto"><i></i></label>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.language"></b><small data-i18n="set.languageHint"></small></span>
+              <select id="s-lang" style="width:auto"></select>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="set.theme"></b><small data-i18n="set.themeHint"></small></span>
+              <div class="seg" role="group"><button data-theme-set="light" data-i18n="set.light"></button><button data-theme-set="dark" data-i18n="set.dark"></button></div>
+            </div>
+          </section>
+
+          <section class="card set-sec" id="set-data">
+            <div class="card-head"><div class="integ-logo" style="background:#6e56cf"><svg><use href="#i-download"/></svg></div><div class="titles"><h2 data-i18n="set.data"></h2><p data-i18n="set.dataHint"></p></div></div>
+            <div class="setting">
+              <span><b data-i18n="set.backup"></b><small data-i18n="set.backupHint"></small></span>
+              <div class="row-btns" style="margin:0"><button class="btn" id="s-export" data-i18n="set.export"></button><button class="btn" id="s-import" data-i18n="set.import"></button><input type="file" id="s-import-file" accept=".json,application/json" hidden></div>
+            </div>
+            <div class="setting">
+              <span><b data-i18n="about.data"></b><small id="s-data">–</small></span>
               <button class="btn" id="s-open-data"><svg><use href="#i-open"/></svg><span data-i18n="about.openData"></span></button>
-              <button class="btn" id="s-diag"><svg><use href="#i-list"/></svg><span data-i18n="about.diag"></span></button>
-              <a class="btn ghost" id="s-repo" target="_blank" rel="noopener" style="text-decoration:none" hidden><span data-i18n="about.repo"></span></a>
             </div>
-            <p class="hint" id="s-diag-msg"></p>
-            <p class="hint" data-i18n="about.license"></p>
-          </div>
-        </section>
+            <div class="setting">
+              <span><b data-i18n="about.diag"></b><small id="s-diag-msg" data-i18n="set.diagHint"></small></span>
+              <button class="btn" id="s-diag"><svg><use href="#i-list"/></svg><span data-i18n="about.diag"></span></button>
+            </div>
+          </section>
+
+          <section class="card set-sec" id="set-about">
+            <div class="card-head"><img class="logo" src="/logo.svg" alt="" style="width:40px;height:40px"><div class="titles"><h2>Numpad Deck <span class="badge plain" id="s-version"></span></h2><p data-i18n="about.tagline"></p></div>
+              <a class="btn ghost" id="s-repo" target="_blank" rel="noopener" style="text-decoration:none" hidden><span data-i18n="about.repo"></span></a></div>
+            <div class="card-body">
+              <div class="stat">
+                <div><small data-i18n="set.driver"></small><b id="s-driver">–</b></div>
+                <div><small data-i18n="set.hwid"></small><b id="s-hwid">–</b></div>
+              </div>
+              <p class="hint" style="margin-top:14px" data-i18n="about.license"></p>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   </div>
@@ -953,13 +1010,40 @@ function renderOverlaySettings() {
   const scale = cfg.overlay_scale || 1;
   if (document.activeElement !== $("ov-size")) $("ov-size").value = scale;
   $("ov-size-val").textContent = Math.round(scale * 100) + " %";
+  const opacity = cfg.overlay_opacity ?? 1;
+  if (document.activeElement !== $("ov-opacity")) $("ov-opacity").value = opacity;
+  $("ov-opacity-val").textContent = Math.round(opacity * 100) + " %";
+  for (const [id, key, def] of [["t-hold", "hold_ms", 450], ["t-double", "double_ms", 300]]) {
+    if (document.activeElement !== $(id)) $(id).value = cfg[key] ?? def;
+    $(id + "-val").textContent = (cfg[key] ?? def) + " ms";
+  }
   const secs = cfg.overlay_seconds ?? 8;
-  $("ov-time").innerHTML = [3, 5, 8, 15, 30, 0].map(n => `<option value="${n}">${esc(n ? t("set.ovSeconds", { n }) : t("set.ovUntil"))}</option>`).join("");
-  $("ov-time").value = secs;
+  $("ov-until").checked = secs === 0;
+  $("ov-time").disabled = secs === 0;
+  if (document.activeElement !== $("ov-time")) $("ov-time").value = secs || lastSeconds;
+  $("ov-time-val").textContent = secs ? secs + " s" : "–";
 }
 $("ov-size").oninput = e => { cfg.overlay_scale = +e.target.value; $("ov-size-val").textContent = Math.round(cfg.overlay_scale * 100) + " %"; };
+$("ov-opacity").oninput = e => { cfg.overlay_opacity = +e.target.value; $("ov-opacity-val").textContent = Math.round(cfg.overlay_opacity * 100) + " %"; };
+$("ov-opacity").onchange = () => save();
+for (const [id, key] of [["t-hold", "hold_ms"], ["t-double", "double_ms"]]) {
+  $(id).oninput = e => { cfg[key] = +e.target.value; $(id + "-val").textContent = cfg[key] + " ms"; };
+  $(id).onchange = () => save();
+}
+// Settings side navigation: jump to a section and highlight the one in view.
+document.querySelectorAll("#settings-nav a").forEach(a => a.onclick = e => {
+  e.preventDefault();
+  $(a.dataset.sec).scrollIntoView({ behavior: "smooth", block: "start" });
+});
+const secObserver = new IntersectionObserver(entries => {
+  for (const en of entries) if (en.isIntersecting) document.querySelectorAll("#settings-nav a").forEach(a => a.setAttribute("aria-current", a.dataset.sec === en.target.id));
+}, { rootMargin: "-110px 0px -60% 0px" });
+document.querySelectorAll(".set-sec").forEach(s => secObserver.observe(s));
 $("ov-size").onchange = () => save();
-$("ov-time").onchange = e => { cfg.overlay_seconds = +e.target.value; save(); };
+let lastSeconds = 8;
+$("ov-time").oninput = e => { cfg.overlay_seconds = lastSeconds = +e.target.value; $("ov-time-val").textContent = cfg.overlay_seconds + " s"; };
+$("ov-time").onchange = () => save();
+$("ov-until").onchange = e => { cfg.overlay_seconds = e.target.checked ? 0 : lastSeconds; save().then(renderOverlaySettings); };
 $("ov-preview").onclick = async () => {
   await save();
   post("/api/test", { action: { type: "system", value: "overview" } });

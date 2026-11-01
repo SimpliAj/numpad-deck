@@ -10,14 +10,14 @@ First version.
 - Long press and double tap: up to three actions per key; "repeat while held" for things like volume.
 - Layers: hold a layer key and every other key switches to its layer 2 assignment.
 - Two-state actions: each press alternates between A and B, the key lights up while B is active.
-- Pad overview: a key shows your whole pad as a picture on screen (colors, icons, labels, real arrangement); it also appears automatically while you hold the layer key, showing layer 2; position (9 spots), size (60–160 %) and duration are adjustable, with a preview.
+- Pad overview: a key shows your whole pad as a picture on screen (colors, icons, labels, real arrangement); it also appears automatically while you hold the layer key, showing layer 2; position (9 spots), size (60–160 %), opacity and duration (1–30 s or until pressed again) are adjustable, with a preview.
 - Audio: switch the default output (e.g. headset ↔ speakers), change the volume of single apps (Spotify, Discord, …), play sound files.
 - Import from Stream Deck: turns one of your Stream Deck profiles into a Numpad Deck profile, icons included.
 - Update check against GitHub releases (active once the project is published).
 - Key inspector shows the current action as a summary ("Change" opens the action types), library filters by category chips.
 - The dashboard font ships with the app, so it looks the same offline.
 - Own logo (a tiny numpad with an amber "+" key) for dashboard, tray, exe and installer.
-- Settings: open the data folder, copy diagnostics for bug reports (no credentials).
+- Settings grouped by feature (device, keys & timing, display, app, data, about) with a side navigation; hold and double-press timing are adjustable; open the data folder, copy diagnostics for bug reports (no credentials).
 - Profiles with their own layout, switched automatically by the app in front, by hand, from the tray or with a key. Free keys fall back to the "Standard" profile.
 - Integrations:
   - Discord: mute and deafen through Discord's local RPC, no keybinds needed (needs your own Discord application).
