@@ -85,14 +85,34 @@ class PressTest(EngineTestCase):
         self.assertTrue(engine.needs_press({"double": {"type": "text", "value": "x"}}))
 
 
-class CheatsheetTest(EngineTestCase):
-    def test_lists_assigned_keys_with_legends(self):
-        with mock.patch.object(engine.osd, "show") as show:
-            engine.cheatsheet()
-        text = show.call_args[0][0]
-        self.assertIn("Standard", text)
-        self.assertIn("7   Base", text)
-        self.assertIn("8   base8", text)
+class OverviewTest(EngineTestCase):
+    def test_pad_data_places_keys_with_labels(self):
+        self.cfg["profiles"][0]["bindings"]["47"]["color"] = "#e5484d"
+        with mock.patch("numpad_deck.desktop.language", return_value="de"):
+            data = engine.pad_data()
+        self.assertEqual(data["title"], "Standard")
+        self.assertEqual((data["cols"], data["rows"]), (4, 5))
+        by_legend = {k["legend"]: k for k in data["keys"]}
+        self.assertEqual(len(data["keys"]), 17)
+        self.assertEqual((by_legend["7"]["label"], by_legend["7"]["color"], by_legend["7"]["bound"]), ("Base", "#e5484d", True))
+        self.assertEqual((by_legend["+"]["h"], by_legend["0"]["w"]), (2, 2))
+        self.assertFalse(by_legend["9"]["bound"])
+
+    def test_layer_shows_in_title_and_bindings(self):
+        state.state["layer"] = "2"
+        with mock.patch("numpad_deck.desktop.language", return_value="en"):
+            data = engine.pad_data()
+        self.assertEqual(data["title"], "Standard  ·  Layer 2")
+        self.assertEqual({k["legend"]: k for k in data["keys"]}["7"]["label"], "layer7")
+
+    def test_overview_action_toggles_overlay(self):
+        with mock.patch.object(engine.osd, "_queue") as q, mock.patch("numpad_deck.desktop.language", return_value="de"):
+            engine.osd.pad_visible = False
+            engine.fire({"type": "system", "value": "overview"})
+            self.assertTrue(engine.osd.pad_visible)
+            engine.fire({"type": "system", "value": "overview"})
+            self.assertFalse(engine.osd.pad_visible)
+        self.assertEqual([c.args[0][0] for c in q.put.call_args_list], ["pad", "hide"])
 
 
 if __name__ == "__main__":

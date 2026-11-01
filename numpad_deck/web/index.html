@@ -745,6 +745,10 @@
             <label class="switch"><input type="checkbox" id="s-osd"><i></i></label>
           </div>
           <div class="setting">
+            <span><b data-i18n="set.layerOverlay"></b><small data-i18n="set.layerOverlayHint"></small></span>
+            <label class="switch"><input type="checkbox" id="s-layer-ov"><i></i></label>
+          </div>
+          <div class="setting">
             <span><b data-i18n="set.backup"></b><small data-i18n="set.backupHint"></small></span>
             <div class="row-btns" style="margin:0"><button class="btn" id="s-export" data-i18n="set.export"></button><button class="btn" id="s-import" data-i18n="set.import"></button><input type="file" id="s-import-file" accept=".json,application/json" hidden></div>
           </div>
@@ -833,7 +837,7 @@ const STEP_TYPES = ["hotkey", "discord", "homeassistant", "obs", "audio", "appvo
 let haList = {}, obsInfo = null, audioInfo = { outputs: [], sessions: [] };
 async function loadAudio() { try { audioInfo = await (await fetch("/api/audio")).json(); renderLibrary(); } catch (e) {} }
 const CHOICES = {
-  system: () => ({ lock: t("ch.lock"), monitor_off: t("ch.monitor_off"), cheatsheet: t("ch.cheatsheet") }),
+  system: () => ({ overview: t("ch.overview"), lock: t("ch.lock"), monitor_off: t("ch.monitor_off") }),
   layer: () => ({ "2": t("ch.layer2") }),
   audio: () => Object.fromEntries([["cycle", t("ch.audioCycle")], ...audioInfo.outputs.map(o => ["out:" + o.id, t("ch.audioTo", { n: o.name })])]),
   discord: () => ({ mute: t("ch.mute"), deafen: t("ch.deafen") }),
@@ -923,6 +927,7 @@ $("active-select").onchange = e => post("/api/app", { profile: e.target.value })
 $("s-auto").onchange = e => post("/api/app", { autostart: e.target.checked });
 $("s-pass").onchange = e => { cfg.passthrough_unbound = e.target.checked; save(); };
 $("s-osd").onchange = e => { cfg.osd = e.target.checked; save(); };
+$("s-layer-ov").onchange = e => { cfg.layer_overlay = e.target.checked; save(); };
 $("s-export").onclick = () => {
   const blob = new Blob([JSON.stringify({ app: "numpad-deck", version: S.version, config: cfg }, null, 2)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `numpad-deck-${new Date().toISOString().slice(0, 10)}.json` });
@@ -1190,7 +1195,7 @@ function libraryItems() {
         item("hotkey", "volume_down", t("lib.volDown"), t("type.hotkey")), item("hotkey", "volume_mute", t("lib.volMute"), t("type.hotkey"))] },
     { id: "deck", items: [
         item("layer", "2", t("lib.layer"), t("type.layer.s"), t("keys.layer2")), item("toggle", "", t("type.toggle"), t("type.toggle.s"), ""),
-        item("system", "cheatsheet", t("ch.cheatsheet"), t("type.system"), t("lib.cheatShort"))] },
+        item("system", "overview", t("ch.overview"), t("lib.overviewSub"), t("lib.overviewShort"))] },
     { id: "windows", items: [
         item("system", "lock", t("ch.lock"), "Windows"), item("system", "monitor_off", t("ch.monitor_off"), "Windows"),
         item("hotkey", "win+d", t("lib.desktop"), t("type.hotkey")), item("hotkey", "win+shift+s", t("lib.snip"), t("type.hotkey")),
@@ -1354,6 +1359,24 @@ async function iconSvgs(ids, color) {
   return out;
 }
 
+// The pad overlay (Tk) can't draw SVG, so the dashboard renders a PNG twin of every SVG icon once.
+const rasterizing = new Set();
+async function rasterize(names) {
+  for (const name of names) {
+    if (rasterizing.has(name)) continue;
+    rasterizing.add(name);
+    try {
+      const img = new Image();
+      img.src = "/icons/" + name;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      c.getContext("2d").drawImage(img, 0, 0, 128, 128);
+      await post("/api/icon/raster", { name, data: c.toDataURL("image/png") });
+    } catch (e) {}
+  }
+}
+
 function emptyEditor() {
   $("editor").innerHTML = `<div class="empty"><b>${esc(t("ed.empty"))}</b>${esc(t("ed.emptyHint"))}</div>`;
 }
@@ -1383,6 +1406,7 @@ function valueControl(type, value, onChange) {
     emit();
     return w;
   }
+  if (type === "system" && value === "cheatsheet") value = "overview";
   if (ch) {
     const sel = document.createElement("select");
     const entries = Object.entries(ch);
@@ -1922,6 +1946,8 @@ async function poll() {
     $("s-auto").checked = s.autostart;
     $("s-pass").checked = cfg.passthrough_unbound !== false;
     $("s-osd").checked = cfg.osd !== false;
+    $("s-layer-ov").checked = cfg.layer_overlay !== false;
+    if (s.icons_missing_png?.length) rasterize(s.icons_missing_png);
 
     const dc = s.device_changed, showDc = !!(dc && dc.previous && s.now - dc.t < 60);
     if (!$("dev-undo").hidden) $("dev-banner").hidden = !showDc;

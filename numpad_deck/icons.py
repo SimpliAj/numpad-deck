@@ -13,6 +13,7 @@ from .errors import ActionError
 
 DIR = paths.DATA / "icons"
 MAX_BYTES = 1024 * 1024
+PNG_SIGNATURE = bytes([0x89]) + b"PNG"
 TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif",
          "image/svg+xml": "svg", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico"}
 CONTENT_TYPES = {ext: mime for mime, ext in TYPES.items()}
@@ -100,6 +101,28 @@ def fetch(target):
     if re.match(r"^https?://", target, re.I) or re.match(r"^[\w-]+(\.[\w-]+)+(/|$)", target):
         return from_website(target)
     return from_program(target)
+
+
+def save_raster(name, data_url):
+    """PNG twin of an SVG icon for places that can't draw SVG (the pad overlay). The dashboard renders it."""
+    if not NAME.match(name or "") or not name.endswith(".svg") or not (DIR / name).exists():
+        raise ActionError("icon_invalid")
+    m = re.match(r"^data:image/png;base64,(.+)$", data_url or "", re.S)
+    data = base64.b64decode(m.group(1)) if m else b""
+    if not data.startswith(PNG_SIGNATURE) or len(data) > MAX_BYTES:
+        raise ActionError("icon_invalid")
+    (DIR / (name + ".png")).write_bytes(data)
+
+
+def missing_rasters(cfg):
+    names = set()
+    for p in cfg["profiles"]:
+        for layer in [p["bindings"], *p.get("layers", {}).values()]:
+            for b in layer.values():
+                icon = (b or {}).get("icon", "")
+                if icon.endswith(".svg") and (DIR / icon).exists() and not (DIR / (icon + ".png")).exists():
+                    names.add(icon)
+    return sorted(names)
 
 
 def read(name):

@@ -26,6 +26,7 @@ DEFAULT_CONFIG = {
     "language": "",
     "passthrough_unbound": True,
     "osd": True,
+    "layer_overlay": True,
     "profiles": [{"id": "standard", "name": "Standard", "apps": [], "bindings": {}}],
 }
 

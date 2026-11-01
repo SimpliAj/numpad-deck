@@ -56,7 +56,8 @@ class Handler(BaseHTTPRequestHandler):
                 body = {**state, "now": time.time(), "version": __version__, "repo": REPO, "data_dir": str(paths.DATA), "slots": NUMPAD_SLOTS,
                         "autostart": desktop.autostart_enabled(), "discord": discord.snapshot(),
                         "integrations": {"homeassistant": homeassistant.snapshot(), "obs": obs.snapshot()},
-                        "ha": {e: v["state"] for e, v in homeassistant.entities.items()}}
+                        "ha": {e: v["state"] for e, v in homeassistant.entities.items()},
+                        "icons_missing_png": icons.missing_rasters(state["config"])}
                 self._json(body)
         elif re.fullmatch(r"/fonts/[\w-]+\.woff2", path) and (paths.WEB / path.lstrip("/")).exists():
             data = (paths.WEB / path.lstrip("/")).read_bytes()
@@ -140,6 +141,12 @@ class Handler(BaseHTTPRequestHandler):
             if "clear_error" in data:
                 state["last_error"] = None
             self._json({"ok": True})
+        elif self.path == "/api/icon/raster":
+            try:
+                icons.save_raster(data.get("name", ""), data.get("data", ""))
+                self._json({"ok": True})
+            except ActionError as e:
+                self._json({"error": e.to_dict()}, 400)
         elif self.path in ("/api/icon", "/api/icon/fetch"):
             try:
                 if self.path == "/api/icon":

@@ -5,7 +5,7 @@ import subprocess
 import threading
 import time
 
-from . import actions, driver, osd
+from . import actions, driver, icons, osd
 from .errors import describe
 from .state import NUMPAD_SLOTS, active_profile, find_binding, has_action, legend, lock, save_config, state
 
@@ -70,17 +70,52 @@ def osd_message(action):
 toggles = set()  # identities of two-state keys currently in their second state
 
 
-def cheatsheet():
-    """Show the active layout on screen: one line per assigned key."""
+# Grid position (x, y, w, h) of every numpad slot, the same arrangement the dashboard draws.
+PAD_GRID = {"num": (0, 0, 1, 1), "div": (1, 0, 1, 1), "mul": (2, 0, 1, 1), "sub": (3, 0, 1, 1),
+            "7": (0, 1, 1, 1), "8": (1, 1, 1, 1), "9": (2, 1, 1, 1), "add": (3, 1, 1, 2),
+            "4": (0, 2, 1, 1), "5": (1, 2, 1, 1), "6": (2, 2, 1, 1),
+            "1": (0, 3, 1, 1), "2": (1, 3, 1, 1), "3": (2, 3, 1, 1), "enter": (3, 3, 1, 2),
+            "0": (0, 4, 2, 1), "dot": (2, 4, 1, 1)}
+
+
+def _icon_file(name):
+    if not name:
+        return ""
+    path = icons.DIR / name
+    if name.endswith(".svg"):
+        path = icons.DIR / (name + ".png")  # Tk can't draw SVG; the dashboard rasterizes a twin
+    return str(path) if path.exists() else ""
+
+
+def pad_data():
+    """What the pad overlay shows: every key in its real position with what it does right now."""
     cfg = state["config"]
-    codes = cfg["keys"] if cfg.get("layout") == "free" else [cfg["keymap"].get(s, c) for s, c in NUMPAD_SLOTS.items()]
-    lines = []
-    for code in codes:
-        b = find_binding(cfg, code)
-        if has_action(b):
-            name = b.get("label") or (b.get("value") if isinstance(b.get("value"), str) else b.get("type"))
-            lines.append(f"{legend(cfg, code):>5}   {name}")
-    osd.show("\n".join([active_profile(cfg)["name"]] + (lines or ["–"])), None, 5000)
+    profile = active_profile(cfg)
+    if cfg.get("layout") == "free":
+        cells = [(code, (i % 4, i // 4, 1, 1)) for i, code in enumerate(cfg["keys"])]
+    else:
+        cells = [(cfg["keymap"].get(slot, code), PAD_GRID[slot]) for slot, code in NUMPAD_SLOTS.items()]
+    keys = []
+    for code, (x, y, w, h) in cells:
+        b = find_binding(cfg, code) or {}
+        bound = has_action(b)
+        name = b.get("label") or (b.get("value") if isinstance(b.get("value"), str) else "") or b.get("type", "")
+        keys.append({"x": x, "y": y, "w": w, "h": h, "legend": legend(cfg, code), "label": name if bound else "",
+                     "color": b.get("color", "") if bound else "", "icon": _icon_file(b.get("icon")) if bound else "",
+                     "type": b.get("type") or (b.get("hold") or {}).get("type", ""), "bound": bound,
+                     "on": bound and b.get("type") == "toggle" and f"{profile['id']}:{code}" in toggles})
+    rows = max((k["y"] + k["h"] for k in keys), default=1)
+    from .desktop import language
+    word = osd.TEXT[language()]["layer"]
+    title = profile["name"] + (f"  ·  {word} {state['layer']}" if state.get("layer") else "")
+    return {"title": title, "cols": 4, "rows": rows, "keys": keys}
+
+
+def toggle_overview():
+    if osd.pad_visible:
+        osd.hide_pad()
+    else:
+        osd.show_pad(pad_data())
 
 
 def fire(action, entry=None, kind="tap", ident=None):
@@ -97,8 +132,8 @@ def fire(action, entry=None, kind="tap", ident=None):
             toggles.symmetric_difference_update({ident})
             state["toggles"] = sorted(toggles)
             shown = {**shown, "label": shown.get("label") or action.get("label")}
-        elif action.get("type") == "system" and action.get("value") == "cheatsheet":
-            cheatsheet()
+        elif action.get("type") == "system" and action.get("value") in ("cheatsheet", "overview"):
+            toggle_overview()
             return
         else:
             result = actions.run(action)
@@ -260,6 +295,8 @@ def capture_loop():
 
         if up and key_id == state.get("layer_key"):
             state["layer"] = state["layer_key"] = None
+            if cfg.get("layer_overlay", True):
+                osd.hide_pad()
         binding = find_binding(cfg, key_id)
         with lock:
             if up:
@@ -279,6 +316,8 @@ def capture_loop():
                     if binding and binding.get("type") == "layer":
                         state["layer"], state["layer_key"] = str(binding.get("value") or "2"), key_id
                         entry.update(action=binding.get("label") or "", type="layer", kind="tap", ok=True)
+                        if cfg.get("layer_overlay", True):
+                            osd.show_pad(pad_data(), 0)
                     elif binding and needs_press(binding):
                         presses[key_id] = Press(binding, entry, ident)
                     elif binding and binding.get("type"):
