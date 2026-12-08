@@ -6,9 +6,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 SS = 3  # supersampling
 FONTS = Path(r"C:\Windows\Fonts")
-PANEL, BORDER, TITLE, MUTED = "#1a232c", "#2a3643", "#e6ebf0", "#8a98a6"
-CAP, CAP_EDGE, CAP_INK = "#e3e8ee", "#aab4bf", "#26303a"
-FREE_LINE, FREE_INK = "#2e3b48", "#5f6d7b"
+PANEL, BORDER, TITLE, MUTED = "#0f151b", "#26313c", "#e8edf2", "#8b98a5"
+CAP, CAP_EDGE, CAP_INK = "#2a3642", "#141b22", "#e8edf2"
+FREE_LINE, FREE_INK = "#26313c", "#5d6a77"
 ACCENT, ACCENT_EDGE, ACCENT_INK = "#f2b544", "#c98f1f", "#2a2110"
 
 

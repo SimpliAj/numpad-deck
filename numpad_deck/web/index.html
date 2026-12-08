@@ -11,14 +11,14 @@
   @font-face { font-family: Manrope; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/manrope-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
   @font-face { font-family: Manrope; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/manrope-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   :root {
-    --bg: #131a21;
-    --side: #0f151b;
-    --surface: #1a232c;
-    --surface-2: #212c37;
-    --border: #2a3643;
-    --text: #e6ebf0;
-    --muted: #8a98a6;
-    --faint: #5f6d7b;
+    --bg: #0f141a;
+    --side: #0b1015;
+    --surface: #151c23;
+    --surface-2: #1b242d;
+    --border: #25303b;
+    --text: #e8edf2;
+    --muted: #8b98a5;
+    --faint: #5d6a77;
     --accent: #f2b544;
     --accent-ink: #2a2110;
     --accent-soft: rgba(242, 181, 68, .14);
@@ -26,9 +26,11 @@
     --green-soft: rgba(95, 201, 122, .14);
     --red: #ec6f5f;
     --red-soft: rgba(236, 111, 95, .14);
-    --cap: #dfe4ea;
-    --cap-edge: #a8b2bd;
-    --cap-ink: #26303a;
+    --cap: #222c36;
+    --cap-top: #2b3642;
+    --cap-edge: #0e1419;
+    --cap-ink: #e8edf2;
+    --deck: #0a0e12;
     --shadow: 0 1px 2px rgba(0, 0, 0, .25);
     --k: 78px;
   }
@@ -48,9 +50,11 @@
     --green-soft: rgba(35, 148, 74, .1);
     --red: #c9402d;
     --red-soft: rgba(201, 64, 45, .1);
-    --cap: #ffffff;
-    --cap-edge: #c3ccd5;
-    --cap-ink: #26303a;
+    --cap: #222c36;
+    --cap-top: #2b3642;
+    --cap-edge: #0e1419;
+    --cap-ink: #e8edf2;
+    --deck: #141a20;
     --shadow: 0 1px 2px rgba(16, 24, 32, .06), 0 1px 1px rgba(16, 24, 32, .04);
   }
   * { box-sizing: border-box; }
@@ -89,14 +93,14 @@
   .content { display: flex; flex-direction: column; min-width: 0; }
   .topbar {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding: 18px 32px; border-bottom: 1px solid var(--border); background: var(--surface);
+    padding: 18px 32px; border-bottom: 1px solid var(--border); background: var(--bg);
     position: sticky; top: 0; z-index: 3;
   }
   .topbar h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: -.01em; }
   .topbar p { margin: 0; color: var(--muted); font-size: 13px; }
   .topbar .titles { margin-right: auto; min-width: 0; }
   .topbar .mobile-brand { display: none; }
-  .page { padding: 28px 32px 48px; max-width: 1180px; width: 100%; }
+  .page { padding: 28px 32px 48px; max-width: 1320px; width: 100%; }
 
   /* ---------- Controls ---------- */
   .btn {
@@ -154,13 +158,13 @@
 
   .pad {
     display: grid; grid-template-columns: repeat(4, var(--k)); grid-auto-rows: var(--k); gap: 10px;
-    padding: 16px; background: var(--surface-2); border-radius: 18px; border: 1px solid var(--border); width: max-content;
+    padding: 18px; background: var(--deck); border-radius: 22px; border: 1px solid var(--border); width: max-content;
   }
   .pad.paused .key:not(.light) { opacity: .45; }
   .key {
     position: relative; border: 0; border-radius: 11px; cursor: pointer;
-    background: var(--cap); color: var(--cap-ink); font-size: 20px; font-weight: 700;
-    box-shadow: inset 0 -5px 0 var(--cap-edge), 0 1px 2px rgba(0,0,0,.12); padding: 7px 8px 12px;
+    background: linear-gradient(180deg, var(--cap-top), var(--cap)); color: var(--cap-ink); font-size: 20px; font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -5px 0 var(--cap-edge), 0 2px 6px rgba(0,0,0,.35); padding: 8px 9px 12px;
     display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
     transition: transform 60ms, box-shadow 60ms; text-align: left; overflow: hidden; min-width: 0;
   }
@@ -176,14 +180,16 @@
   .key.on::after { background: var(--accent-ink); }
   .key.sel { outline: 3px solid var(--accent); outline-offset: 3px; }
   .key.down { transform: translateY(3px); box-shadow: inset 0 -2px 0 var(--cap-edge), 0 0 0 4px var(--accent-soft), 0 0 20px var(--accent); }
-  .key.light { background: transparent; color: var(--faint); box-shadow: inset 0 0 0 2px var(--border); cursor: default; }
+  .key.light { background: transparent; color: var(--faint); box-shadow: inset 0 0 0 1.5px var(--border); cursor: default; }
+  .key:not(.bound):not(.light):not(.on) { color: var(--muted); }
+  .key:not(.bound):not(.light):hover { color: var(--text); }
   .tall { grid-row: span 2; }
   .wide { grid-column: span 2; }
   .extra { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
   .extra .key { width: var(--k); height: 56px; font-size: 14px; }
   .legend { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 14px 0 0; font-size: 12.5px; color: var(--muted); max-width: calc(var(--k) * 4 + 62px); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--cap); box-shadow: inset 0 -2px 0 var(--cap-edge); position: relative; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--cap-top); box-shadow: inset 0 -2px 0 var(--cap-edge); position: relative; }
   .sw.b::after { content: ""; position: absolute; top: 2px; right: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
   .sw.o { background: var(--accent); box-shadow: none; }
   .sw.l { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border); }
@@ -319,8 +325,8 @@
   .onboard { text-align: center; padding: 48px 24px; }
   .onboard h2 { font-size: 20px; margin: 0 0 8px; }
   .onboard p { color: var(--muted); max-width: 460px; margin: 0 auto 20px; }
-  .free-grid { display: grid; grid-template-columns: repeat(4, var(--k)); grid-auto-rows: var(--k); gap: 10px; padding: 16px; background: var(--surface-2);
-    border-radius: 18px; border: 1px solid var(--border); width: max-content; }
+  .free-grid { display: grid; grid-template-columns: repeat(4, var(--k)); grid-auto-rows: var(--k); gap: 10px; padding: 18px; background: var(--deck);
+    border-radius: 22px; border: 1px solid var(--border); width: max-content; }
   .free-grid .add { border: 2px dashed var(--border); background: transparent; border-radius: 11px; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 12px; display: grid; place-items: center; padding: 6px; text-align: center; }
   .free-grid .add.wait { border-color: var(--accent); color: var(--accent); }
   .steps-list { display: grid; gap: 8px; margin-top: 4px; }
@@ -380,7 +386,7 @@
   }
 
   /* ---------- Studio (keys editor) ---------- */
-  .page-wide { max-width: 1440px; }
+  .page-wide { max-width: none; }
   .studio { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; grid-template-areas: "canvas lib" "insp lib"; gap: 20px; align-items: start; }
   .canvas { grid-area: canvas; }
   .library { grid-area: lib; position: sticky; top: 92px; max-height: calc(100vh - 112px); display: flex; flex-direction: column; overflow: hidden; }
@@ -388,10 +394,9 @@
   .canvas-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--border); }
   .canvas-head .tabs { margin: 0; }
   .canvas-head .hint { margin: 0; }
-  .stage { display: grid; place-items: center; padding: 36px 20px; --k: 92px;
-    background: radial-gradient(ellipse at 50% 40%, var(--surface-2), transparent 70%); }
+  .stage { display: grid; place-items: center; padding: 40px 24px; --k: clamp(88px, 6vw, 112px); }
   .canvas .legend { padding: 0 18px 16px; margin: 0; max-width: none; }
-  .stage .pad, .stage .free-grid { box-shadow: 0 18px 40px rgba(0,0,0,.28), 0 2px 0 var(--border); }
+  .stage .pad, .stage .free-grid { box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 24px 48px rgba(0,0,0,.45); }
   .key { justify-content: flex-start; gap: 2px; }
   .key .leg { font-size: 13px; font-weight: 800; opacity: .55; line-height: 1; }
   .key .ico { width: 24px; height: 24px; margin: auto; flex: none; opacity: .85; }
@@ -426,7 +431,8 @@
   .lib-empty a { cursor: pointer; }
   .insp-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); gap: 24px; }
   .insp-grid > div > label.field:first-child { margin-top: 0; }
-  .inspector .types { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .inspector .types { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .type span { overflow-wrap: anywhere; hyphens: auto; }
   .inspector .type { padding: 8px 10px; font-size: 13px; }
   .inspector .type span small { font-size: 11px; }
   .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -451,8 +457,8 @@
   .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; padding: 16px 20px; overflow-y: auto; }
   .picker-grid button { aspect-ratio: 1; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer; display: grid; place-items: center; padding: 14px; }
   .picker-grid button:hover { border-color: var(--accent); }
-  .picker-grid button { background: var(--cap); }
-  .picker-grid.white button { background: #3a4654; }
+  .picker-grid button { background: linear-gradient(180deg, var(--cap-top), var(--cap)); }
+  .picker-grid.light button { background: #dfe4ea; }
   .picker-grid img { width: 100%; height: 100%; object-fit: contain; }
   .picker-foot { padding: 10px 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
   .picker-foot a { color: var(--muted); }
@@ -492,8 +498,17 @@
   .slider-val { display: flex; align-items: center; gap: 12px; }
   .slider-val output { min-width: 52px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   @media (max-width: 900px) { .settings-layout { grid-template-columns: minmax(0, 1fr); } .settings-nav { display: none; } .slider-val input { width: 140px !important; } }
-  .inspector .empty { padding: 28px 24px; text-align: center; color: var(--muted); }
+  .inspector .empty { padding: 56px 32px; text-align: center; color: var(--muted); display: grid; justify-items: center; align-content: center; min-height: 360px; }
+  .inspector .empty .hint { max-width: 380px; margin-top: 18px; }
+  .empty-cap { width: 64px; height: 64px; border-radius: 14px; margin-bottom: 18px; border: 2px dashed var(--border);
+    background: linear-gradient(180deg, var(--cap-top), var(--cap)); box-shadow: inset 0 -5px 0 var(--cap-edge); }
   .inspector .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+  .inspector { container-type: inline-size; }
+  @container (max-width: 620px) { .insp-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  @media (min-width: 1480px) {
+    .studio { grid-template-columns: max-content minmax(0, 1fr) 320px; grid-template-rows: auto; grid-template-areas: "canvas insp lib"; }
+    .inspector { position: sticky; top: 92px; max-height: calc(100vh - 112px); overflow-y: auto; }
+  }
   @media (max-width: 1080px) {
     .studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "canvas" "insp" "lib"; }
     .library { position: static; max-height: none; }
@@ -1142,9 +1157,12 @@ async function haSearch() {
 }
 $("ha-discover").onclick = haSearch;
 $("ha-in-url").oninput = () => { haPick = ""; if (haFound) renderFound(); };
+const IN_APP = new URLSearchParams(location.search).has("app");
 async function haLogin(url) {
-  const win = window.open("about:blank", "ha-login", "width=520,height=720");
+  // The app window hands new windows to the default browser, so open the real URL there instead of a blank popup.
+  const win = IN_APP ? null : window.open("about:blank", "ha-login", "width=520,height=720");
   const r = await (await fetch("/api/ha/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) })).json();
+  if (IN_APP) return window.open(r.url, "_blank");
   win ? (win.location = r.url) : (location.href = r.url);
 }
 $("ha-login").onclick = () => { const url = $("ha-in-url").value.trim() || haPick; if (!url) return $("ha-in-url").focus(); haLogin(url); };
@@ -1431,8 +1449,8 @@ document.querySelectorAll("[data-pset]").forEach(b => b.onclick = () => {
   searchIcons();
 });
 async function searchIcons() {
-  const q = $("picker-q").value.trim(), grid = $("picker-grid"), white = $("picker-white").checked;
-  grid.classList.toggle("white", white);
+  const q = $("picker-q").value.trim(), grid = $("picker-grid"), dark = $("picker-white").checked;
+  grid.classList.toggle("light", dark);
   if (!q) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("picker.typeSome"))}</p>`; return; }
   grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("int.ha.searching"))}</p>`;
   let ids = [];
@@ -1444,7 +1462,7 @@ async function searchIcons() {
   if ($("picker-q").value.trim() !== q) return;
   if (!ids.length) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("ed.nothing"))}</p>`; return; }
   let svgs;
-  try { svgs = await iconSvgs(ids, white ? "#ffffff" : "#26303a"); }
+  try { svgs = await iconSvgs(ids, dark ? "#26303a" : "#e8edf2"); }
   catch (e) { grid.innerHTML = `<p class="hint" style="grid-column:1/-1">${esc(t("picker.offline"))}</p>`; return; }
   if ($("picker-q").value.trim() !== q) return;
   grid.innerHTML = "";
@@ -1455,7 +1473,7 @@ async function searchIcons() {
     // Third-party SVG goes into an <img> data URL, never into the page DOM, so it can't run scripts here.
     b.innerHTML = `<img alt="">`;
     b.firstChild.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgs[id]);
-    b.onclick = () => pickerCb?.(id, white ? "#ffffff" : "");
+    b.onclick = () => pickerCb?.(id, dark ? "#26303a" : "");
     grid.append(b);
   }
 }
@@ -1498,7 +1516,7 @@ async function rasterize(names) {
 }
 
 function emptyEditor() {
-  $("editor").innerHTML = `<div class="empty"><b>${esc(t("ed.empty"))}</b>${esc(t("ed.emptyHint"))}</div>`;
+  $("editor").innerHTML = `<div class="empty"><span class="empty-cap" aria-hidden="true"></span><b>${esc(t("ed.empty"))}</b>${esc(t("ed.emptyHint"))}<p class="hint">${esc(t("ed.shortcuts"))}</p></div>`;
 }
 
 function valueControl(type, value, onChange) {

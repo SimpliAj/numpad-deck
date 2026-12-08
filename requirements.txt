@@ -5,3 +5,4 @@ zeroconf>=0.130
 pycaw>=20260927
 comtypes>=1.4
 psutil>=5.9
+pywebview>=5.0

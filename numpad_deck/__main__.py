@@ -1,8 +1,14 @@
 import sys
 import threading
+import urllib.request
 from http.server import ThreadingHTTPServer
 
 from . import paths
+
+
+class Server(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second instance bind the same port, so it would never notice the first one.
+    allow_reuse_address = False
 
 
 def main():
@@ -18,16 +24,28 @@ def main():
     from .integrations.discord import client as discord
 
     state.init()
+    from . import icons
+    icons.lighten_old_icons()
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", paths.PORT), server.Handler)
+        httpd = Server(("127.0.0.1", paths.PORT), server.Handler)
     except OSError:
-        # Already running: just bring up the dashboard.
-        desktop.open_dashboard()
+        # Already running: ask that instance to bring its window to the front.
+        if "--tray" not in sys.argv:
+            # This process was started by the user, so it may hand its right to take the foreground to the first one.
+            import ctypes
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # ASFW_ANY
+            try:
+                req = urllib.request.Request(f"{desktop.DASHBOARD}/api/show", b"{}", {"Content-Type": "application/json"})
+                urllib.request.urlopen(req, timeout=3)
+            except OSError:
+                desktop.open_dashboard()
         sys.exit()
 
-    # Prototype autostart pointed at a script that no longer exists.
+    # Older autostart entries: the prototype's startup shortcut, and Run keys without --tray.
     if desktop.STARTUP_LNK.exists():
         desktop.STARTUP_LNK.unlink()
+        desktop.set_autostart(True)
+    elif desktop.autostart_enabled():
         desktop.set_autostart(True)
 
     if obs.configured():
@@ -38,7 +56,11 @@ def main():
         threading.Thread(target=target, daemon=True).start()
     if discord.configured():
         threading.Thread(target=discord.connect, daemon=True).start()
-    desktop.run_tray()
+    if desktop.create_window(visible="--tray" not in sys.argv):
+        threading.Thread(target=desktop.run_tray, daemon=True).start()
+        desktop.run_window()
+    else:
+        desktop.run_tray()
 
 
 if __name__ == "__main__":

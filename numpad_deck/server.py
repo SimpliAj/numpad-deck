@@ -122,6 +122,9 @@ class Handler(BaseHTTPRequestHandler):
             set_config(data)
             state["last_error"] = None
             self._json({"ok": True})
+        elif self.path == "/api/show":
+            desktop.show_window()
+            self._json({"ok": True})
         elif self.path == "/api/test":
             threading.Thread(target=engine.fire, args=(data["action"],), daemon=True).start()
             self._json({"ok": True})

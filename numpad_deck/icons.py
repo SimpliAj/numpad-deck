@@ -66,6 +66,19 @@ def from_program(path):
 
 ICONIFY_ID = re.compile(r"^([a-z0-9-]+):([a-z0-9-]+)$")
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+# Keys are dark, so catalog icons default to a light ink. OLD_INK was the default for the earlier light keys.
+INK, OLD_INK = "#e8edf2", "#26303a"
+
+
+def lighten_old_icons():
+    """Recolor catalog icons made for the old light keys so they stay visible on the dark ones."""
+    if not DIR.exists():
+        return
+    for svg in DIR.glob("*.svg"):
+        text = svg.read_text(encoding="utf-8", errors="ignore")
+        if OLD_INK in text:
+            svg.write_text(text.replace(OLD_INK, INK), encoding="utf-8")
+            (DIR / (svg.name + ".png")).unlink(missing_ok=True)
 
 
 def from_iconify(icon_id, color=""):
@@ -89,7 +102,7 @@ def from_iconify(icon_id, color=""):
         raise ActionError("icon_not_found")
     left, top = icon.get("left", data.get("left", 0)), icon.get("top", data.get("top", 0))
     width, height = icon.get("width", data.get("width", 16)), icon.get("height", data.get("height", 16))
-    body = icon["body"].replace("currentColor", color or "#26303a")
+    body = icon["body"].replace("currentColor", color or INK)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="{left} {top} {width} {height}">'
            f"{body}</svg>")
     return _store(svg.encode(), "svg")
