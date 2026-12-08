@@ -13,6 +13,8 @@ First version.
 - Pad overview: a key shows your whole pad as a picture on screen (colors, icons, labels, real arrangement); it also appears automatically while you hold the layer key, showing layer 2; position (9 spots), size (60–160 %), opacity and duration (1–30 s or until pressed again) are adjustable, with a preview.
 - Audio: switch the default output (e.g. headset ↔ speakers), change the volume of single apps (Spotify, Discord, …), play sound files.
 - Import from Stream Deck: turns one of your Stream Deck profiles into a Numpad Deck profile, icons included.
+- Own app window: opens once, a second start brings it to the front, closing keeps Numpad Deck running in the tray.
+- Dark keys like a real deck, and on wide screens the pad, key editor and actions sit side by side.
 - Only the Interception keyboard driver is used: the installer removes Interception's mouse filter, which made mice stop working after reconnects until a restart.
 - Update check against GitHub releases (active once the project is published).
 - Key inspector shows the current action as a summary ("Change" opens the action types), library filters by category chips.
