@@ -45,8 +45,9 @@ other keyboards keep working exactly as before.
 
 ```powershell
 pip install -r requirements.txt
-# Interception: download the release, run "install-interception.exe /install" as admin, restart,
-# then copy library\x64\interception.dll next to run.pyw
+# Interception: download the release, run "install-interception.exe /install" as admin, restart.
+# The app only needs the keyboard part. The installer removes the mouse filter; from source do it by hand
+# (Mouse class UpperFilters without "mouse"), or mice can stop working after reconnects until a restart.
 pythonw run.pyw
 ```
 
@@ -85,7 +86,7 @@ texts in `numpad_deck/desktop.py`. Pull requests welcome.
 
 ## How it works
 
-`numpad_deck/` is a small Python app: `driver.py` talks to Interception and only filters the chosen device,
+`numpad_deck/` is a small Python app: `driver.py` talks to the Interception keyboard driver directly and only filters the chosen device,
 `engine.py` turns key presses into actions (tap vs. hold), `actions.py` and `integrations/` run them,
 `server.py` serves the dashboard (`web/`), `desktop.py` handles the tray and autostart.
 

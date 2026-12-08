@@ -5,7 +5,7 @@ from pathlib import Path
 
 FROZEN = getattr(sys, "frozen", False)
 
-# Bundled, read-only files (web UI, interception.dll).
+# Bundled, read-only files (web UI).
 RESOURCES = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 WEB = RESOURCES / "numpad_deck" / "web"
 
@@ -16,13 +16,6 @@ DISCORD = DATA / "discord.json"
 INTEGRATIONS = DATA / "integrations.json"
 
 PORT = 8765
-
-
-def interception_dll():
-    for candidate in (RESOURCES / "interception.dll", Path(sys.executable).parent / "interception.dll"):
-        if candidate.exists():
-            return candidate
-    return RESOURCES / "interception.dll"
 
 
 def migrate_legacy():

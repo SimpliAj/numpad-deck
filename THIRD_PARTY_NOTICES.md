@@ -4,7 +4,7 @@ Numpad Deck itself is MIT licensed (see `LICENSE`). It ships with or depends on:
 
 | Component | Used for | License |
 |---|---|---|
-| [Interception](https://github.com/oblitum/Interception) by Francisco Lopes da Silva | Keyboard filter driver and `interception.dll` | LGPL-3.0 for non-commercial use; commercial use needs a license from the author |
+| [Interception](https://github.com/oblitum/Interception) by Francisco Lopes da Silva | Keyboard filter driver (bundled installer `install-interception.exe`) | LGPL-3.0 for non-commercial use; commercial use needs a license from the author |
 | [pystray](https://github.com/moses-palmer/pystray) | Tray icon | LGPL-3.0 |
 | [Pillow](https://python-pillow.org) | Tray icon image | MIT-CMU (HPND) |
 | [websocket-client](https://github.com/websocket-client/websocket-client) | OBS connection | Apache-2.0 |

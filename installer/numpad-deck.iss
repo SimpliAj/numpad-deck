@@ -46,7 +46,7 @@ Name: "{autodesktop}\Numpad Deck"; Filename: "{app}\NumpadDeck.exe"; Tasks: desk
 
 [Run]
 Filename: "{app}\driver\install-interception.exe"; Parameters: "/install"; StatusMsg: "{cm:DriverNote}"; \
-  Flags: runhidden waituntilterminated; Check: DriverMissing
+  Flags: runhidden waituntilterminated; Check: DriverMissing; AfterInstall: DropMouseFilter
 ; The app writes its own autostart entry; run it as the signed-in user so it lands in their registry.
 Filename: "{app}\NumpadDeck.exe"; Parameters: "--autostart"; Flags: runasoriginaluser waituntilterminated; Tasks: autostart
 Filename: "{app}\NumpadDeck.exe"; Description: "{cm:LaunchProgram,Numpad Deck}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: not DriverWasInstalled
@@ -58,8 +58,51 @@ Filename: "{app}\NumpadDeck.exe"; Parameters: "--no-autostart"; Flags: runhidden
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+const
+  MouseClass = 'SYSTEM\CurrentControlSet\Control\Class\{4d36e96f-e325-11ce-bfc1-08002be10318}';
+  MouseService = 'SYSTEM\CurrentControlSet\Services\mouse';
+
 var
-  DriverInstalledNow: Boolean;
+  DriverInstalledNow, MouseFilterRemoved: Boolean;
+
+{ install-interception also adds a mouse filter. The app only needs the keyboard one,
+  and the mouse filter makes mice stop working after reconnects until a restart. }
+procedure DropMouseFilter;
+var
+  Filters, Item, Kept: String;
+  P: Integer;
+  Found: Boolean;
+begin
+  if not RegQueryMultiStringValue(HKLM, MouseClass, 'UpperFilters', Filters) then Exit;
+  Kept := '';
+  Found := False;
+  Filters := Filters + #0;
+  while Filters <> '' do
+  begin
+    P := Pos(#0, Filters);
+    Item := Copy(Filters, 1, P - 1);
+    Delete(Filters, 1, P);
+    if CompareText(Item, 'mouse') = 0 then
+      Found := True
+    else if Item <> '' then
+    begin
+      if Kept <> '' then Kept := Kept + #0;
+      Kept := Kept + Item;
+    end;
+  end;
+  if Found then
+  begin
+    RegWriteMultiStringValue(HKLM, MouseClass, 'UpperFilters', Kept);
+    MouseFilterRemoved := True;
+  end;
+  if RegKeyExists(HKLM, MouseService) then
+    RegWriteDWordValue(HKLM, MouseService, 'Start', 4);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then DropMouseFilter;
+end;
 
 function DriverMissing: Boolean;
 begin
@@ -74,5 +117,5 @@ end;
 
 function NeedRestart: Boolean;
 begin
-  Result := DriverInstalledNow;
+  Result := DriverInstalledNow or MouseFilterRemoved;
 end;
