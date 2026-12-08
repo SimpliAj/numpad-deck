@@ -16,7 +16,7 @@ First version.
 - Own app window: opens once, a second start brings it to the front, closing keeps Numpad Deck running in the tray.
 - Dark keys like a real deck, and on wide screens the pad, key editor and actions sit side by side.
 - Only the Interception keyboard driver is used: the installer removes Interception's mouse filter, which made mice stop working after reconnects until a restart.
-- Update check against GitHub releases (active once the project is published).
+- Updates from GitHub releases: checked at start and every 6 hours, the installer downloads in the background (checked against GitHub's size and SHA-256), then one click in the app or the tray installs it and restarts Numpad Deck.
 - Key inspector shows the current action as a summary ("Change" opens the action types), library filters by category chips.
 - The dashboard font ships with the app, so it looks the same offline.
 - Own logo (a tiny numpad with an amber "+" key) for dashboard, tray, exe and installer.

@@ -50,6 +50,8 @@ Filename: "{app}\driver\install-interception.exe"; Parameters: "/install"; Statu
 ; The app writes its own autostart entry; run it as the signed-in user so it lands in their registry.
 Filename: "{app}\NumpadDeck.exe"; Parameters: "--autostart"; Flags: runasoriginaluser waituntilterminated; Tasks: autostart
 Filename: "{app}\NumpadDeck.exe"; Description: "{cm:LaunchProgram,Numpad Deck}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: not DriverWasInstalled
+; Updates from inside the app run silently; start the app again afterwards.
+Filename: "{app}\NumpadDeck.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent and not DriverWasInstalled
 
 [UninstallRun]
 Filename: "{app}\NumpadDeck.exe"; Parameters: "--no-autostart"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutostart"

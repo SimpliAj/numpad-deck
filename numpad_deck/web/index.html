@@ -2101,7 +2101,13 @@ async function poll() {
     renderDevice(s);
     const up = s.update;
     $("update-link").hidden = !up;
-    if (up) { $("update-link").textContent = t("upd.available", { v: up.version }); $("update-link").href = up.url; }
+    if (up) {
+      const link = $("update-link");
+      link.textContent = t(up.ready ? "upd.install" : "upd.available", { v: up.version });
+      link.href = up.url;
+      link.title = up.ready ? t("upd.installHint") : "";
+      link.onclick = up.ready ? e => { e.preventDefault(); link.textContent = t("upd.starting"); post("/api/update", {}); } : null;
+    }
     renderIntegrations(s);
     renderActivity(s.recent);
 

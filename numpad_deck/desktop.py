@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pystray
 
-from . import logo, paths
+from . import logo, paths, updates
 from .state import state, switch_profile
 
 DASHBOARD = f"http://127.0.0.1:{paths.PORT}"
@@ -20,9 +20,9 @@ STARTUP_LNK = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Progr
 
 TRAY_TEXT = {
     "de": {"open": "Dashboard öffnen", "profile": "Profil", "pause": "Pausieren", "autostart": "Mit Windows starten",
-           "quit": "Beenden", "paused": "pausiert"},
+           "quit": "Beenden", "paused": "pausiert", "update": "Update {v} installieren"},
     "en": {"open": "Open dashboard", "profile": "Profile", "pause": "Pause", "autostart": "Start with Windows",
-           "quit": "Quit", "paused": "paused"},
+           "quit": "Quit", "paused": "paused", "update": "Install update {v}"},
 }
 
 
@@ -42,7 +42,7 @@ def open_dashboard():
 
 
 # The app's own dashboard window (pywebview / WebView2). There is only ever one; closing it hides it to the tray.
-window = {"win": None, "quitting": False}
+window = {"win": None, "quitting": False, "icon": None}
 
 
 def create_window(visible):
@@ -113,8 +113,10 @@ def show_window():
             u.AttachThreadInput(me, fg_thread, False)
 
 
-def quit_app(icon):
-    icon.stop()
+def quit_app(icon=None):
+    icon = icon or window["icon"]
+    if icon:
+        icon.stop()
     if window["win"]:
         window["quitting"] = True
         window["win"].destroy()
@@ -173,7 +175,10 @@ def run_tray():
         pystray.MenuItem(lambda item: t("pause"), toggle_pause, checked=lambda item: state["paused"]),
         pystray.MenuItem(lambda item: t("autostart"), lambda icon, item: set_autostart(not autostart_enabled()),
                          checked=lambda item: autostart_enabled()),
+        pystray.MenuItem(lambda item: t("update").format(v=(state["update"] or {}).get("version", "")),
+                         lambda icon, item: updates.install(), visible=lambda item: bool((state["update"] or {}).get("ready"))),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(lambda item: t("quit"), lambda icon, item: quit_app(icon)),
     )
-    pystray.Icon("numpad-deck", tray_image(), "Numpad Deck", menu).run()
+    window["icon"] = pystray.Icon("numpad-deck", tray_image(), "Numpad Deck", menu)
+    window["icon"].run()

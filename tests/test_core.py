@@ -102,5 +102,34 @@ class ErrorTest(unittest.TestCase):
         self.assertEqual(ctx.exception.params, {"key": "nope"})
 
 
+class UpdateTest(unittest.TestCase):
+    def release(self, tag, url="https://github.com/SimpliAj/numpad-deck/releases/download/v9.0.0/NumpadDeck-Setup-9.0.0.exe"):
+        return {"tag_name": tag, "html_url": "https://github.com/x", "assets": [
+            {"name": "NumpadDeck-Setup-9.0.0.exe", "browser_download_url": url, "size": 3}]}
+
+    def run_check(self, release, frozen=False):
+        from numpad_deck import updates
+        state.state["update"] = None
+        with mock.patch.object(updates, "REPO", "SimpliAj/numpad-deck"), \
+             mock.patch.object(updates.paths, "FROZEN", frozen), \
+             mock.patch.object(updates, "_get") as get, \
+             mock.patch.object(updates.json, "load", return_value=release):
+            get.return_value.__enter__.return_value = None
+            updates.check_once()
+        return state.state["update"]
+
+    def test_same_or_older_version_is_no_update(self):
+        self.assertIsNone(self.run_check(self.release("v0.0.1")))
+
+    def test_newer_version_is_announced(self):
+        self.assertEqual(self.run_check(self.release("v9.0.0")),
+                         {"version": "9.0.0", "url": "https://github.com/x", "ready": False})
+
+    def test_installer_from_another_place_is_refused(self):
+        from numpad_deck import updates
+        with mock.patch.object(updates, "REPO", "SimpliAj/numpad-deck"):
+            self.assertIsNone(updates._download(self.release("v9", "https://evil.example/NumpadDeck-Setup-9.0.0.exe")["assets"][0]))
+
+
 if __name__ == "__main__":
     unittest.main()
