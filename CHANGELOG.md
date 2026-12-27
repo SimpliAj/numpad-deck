@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.2 – 2026-12-28
+
+- Fixed: keyboards could stop working completely after several reconnects (Bluetooth, wireless dongles, standby) until Windows was restarted. The Interception driver has only 10 slots and never frees one. It now sits on your deck device only and no longer touches any other keyboard. Restart Windows once after this update.
+- New devices, or the same numpad in another USB port, are set up with one click ("Set up", asks for administrator rights).
+- If the deck itself used up all driver slots by reconnecting, the app says that Windows needs a restart. Other keyboards keep working.
+- Picking the device by key press no longer needs the driver.
+- The dashboard reuses its connection instead of opening several new ones per second.
+- Uninstalling removes the driver from the deck device.
+
 ## 0.0.1 – 2026-10-29
 
 First version.

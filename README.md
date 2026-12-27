@@ -48,7 +48,9 @@
 
 1. Download `NumpadDeck-Setup-x.y.z.exe` from the [latest release](../../releases/latest) and run it.
 2. Restart Windows when asked (only the first time, for the keyboard driver).
-3. Numpad Deck starts in the tray. Open it, click **Pick by pressing a key** and press any key on your numpad.
+3. Numpad Deck starts in the tray. Open it, click **Pick device by pressing a key** and press any key on your numpad.
+4. Click **Set up** and confirm the administrator prompt. This puts the driver on that one device only.
+   Windows ties it to the USB port, so plug the numpad into another port and Numpad Deck offers **Set up** again.
 
 Needs Windows 10 or 11 (64-bit). The installer sets up the [Interception](https://github.com/oblitum/Interception)
 keyboard driver for you.
@@ -97,8 +99,9 @@ can't be assigned.
 ```powershell
 pip install -r requirements.txt
 # Interception: download the release, run "install-interception.exe /install" as admin, restart.
-# The app only needs the keyboard part. The installer removes the mouse filter; from source do it by hand
-# (Mouse class UpperFilters without "mouse"), or mice can stop working after reconnects until a restart.
+# Interception then filters all keyboards and mice, which can stop them after reconnects until a restart.
+# "Set up" in the app limits it to your deck device (keyboards). For mice remove "mouse" from the Mouse class
+# UpperFilters by hand (the installer does that for you).
 pythonw run.pyw
 ```
 

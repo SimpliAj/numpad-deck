@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
-from . import REPO, __version__, audio, desktop, engine, icons, paths, streamdeck_import
+from . import REPO, __version__, audio, desktop, engine, icons, padfilter, paths, streamdeck_import
 from .errors import ActionError
 from .integrations import homeassistant, obs
 from .integrations.discord import client as discord
@@ -24,6 +24,9 @@ CALLBACK_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Numpa
 
 
 class Handler(BaseHTTPRequestHandler):
+    # Keep-alive: the dashboard polls several times a second and must not open a connection each time.
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
 
@@ -112,6 +115,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self._trusted() or self.headers.get("Content-Type") != "application/json":
+            self.close_connection = True  # the body stays unread
             return self._json({"error": "forbidden"}, 403)
         data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if self.path == "/api/config":
@@ -139,7 +143,12 @@ class Handler(BaseHTTPRequestHandler):
             if "profile" in data:
                 switch_profile(data["profile"])
             if "identify" in data:
+                start = bool(data["identify"]) and not state["identify"]
                 state["identify"] = bool(data["identify"])
+                if start:
+                    threading.Thread(target=engine.identify, daemon=True).start()
+            if data.get("bind"):
+                return self._json({"ok": padfilter.request_bind(state["config"].get("device") or "")})
             if "learn" in data:
                 state["learn"] = data["learn"] or None
             if data.get("open_data"):

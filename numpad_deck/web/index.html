@@ -588,6 +588,7 @@
 
     <!-- Keys -->
     <main class="page page-wide" data-view="tasten">
+      <div class="banner info" id="filter-banner" hidden><span class="grow" id="filter-text"></span><button class="btn primary" id="filter-bind" data-i18n="filter.button"></button></div>
       <div class="banner info" id="dev-banner" hidden><span class="grow" id="dev-banner-text"></span><button class="btn" id="dev-undo" data-i18n="dev.undo"></button></div>
       <div class="banner err" id="err-banner" hidden><span class="grow" id="err-text"></span><button class="btn ghost" id="err-dismiss" data-i18n="err.dismiss"></button></div>
       <section class="card onboard" id="onboard" hidden>
@@ -1090,6 +1091,7 @@ function alertBanner(text, isErr) {
 }
 $("err-dismiss").onclick = () => post("/api/app", { clear_error: true });
 $("dev-undo").onclick = () => { const prev = S.device_changed?.previous; if (prev) { cfg.device = prev; save(); } };
+$("filter-bind").onclick = () => post("/api/app", { bind: true });
 $("onb-identify").onclick = $("s-identify").onclick = () => post("/api/app", { identify: !S.identify });
 $("s-lang").onchange = e => { cfg.language = e.target.value; save(); setLanguage(pickLang(cfg.language)); };
 document.querySelectorAll("[data-layout]").forEach(b => b.onclick = () => { cfg.layout = b.dataset.layout; selected = null; save().then(emptyEditor); });
@@ -1103,7 +1105,7 @@ $("s-diag").onclick = async () => {
   // Everything needed for a bug report, nothing secret: no tokens, no URLs with credentials, no key bindings.
   const s = await (await fetch("/api/state")).json();
   const diag = {
-    version: s.version, driver: s.driver, connected: s.connected, device: s.config.device, layout: s.config.layout,
+    version: s.version, driver: s.driver, filter: s.filter, connected: s.connected, device: s.config.device, layout: s.config.layout,
     keyboards: (s.keyboards || []).map(k => ({ name: k.name, match: k.match, selected: k.selected })),
     profiles: s.config.profiles.length, language: lang, osd: s.config.osd, passthrough: s.config.passthrough_unbound,
     discord: s.discord.status, homeassistant: s.integrations.homeassistant.status, obs: s.integrations.obs.status,
@@ -2023,6 +2025,9 @@ function renderDevice(s) {
   $("dev-name").textContent = mine?.name || t("dev.label");
   $("dev-id").textContent = s.driver !== "ok" ? t("dev.driverMissing") : noDevice ? t("dev.none") : s.connected ? cfg.device : t("dev.notPlugged");
   $("s-hwid").textContent = s.hwid || "–";
+  $("filter-banner").hidden = s.driver !== "ok" || s.filter === "ok";
+  $("filter-bind").hidden = s.filter !== "bind";
+  $("filter-text").textContent = s.filter === "bind" ? t("filter.bind", { n: mine?.name || cfg.device }) : t("filter.restart");
   $("s-driver").textContent = s.driver === "ok" ? t("set.driverOk") : t("set.driverMissing");
   $("s-version").textContent = "v" + s.version;
   $("s-data").textContent = s.data_dir || "–";

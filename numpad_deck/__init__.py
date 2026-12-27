@@ -1,4 +1,4 @@
-__version__ = "0.0.1"
+__version__ = "0.0.2"
 
 # GitHub "owner/name" used for the update check; empty until the project is published.
 REPO = "SimpliAj/numpad-deck"

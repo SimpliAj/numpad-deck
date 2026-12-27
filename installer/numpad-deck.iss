@@ -1,5 +1,5 @@
 ; Inno Setup script. Built by build.ps1 after PyInstaller.
-#define AppVersion "0.0.1"
+#define AppVersion "0.0.2"
 
 [Setup]
 AppId={{66585D36-144E-49D6-A892-44A8412CCB6F}
@@ -47,6 +47,8 @@ Name: "{autodesktop}\Numpad Deck"; Filename: "{app}\NumpadDeck.exe"; Tasks: desk
 [Run]
 Filename: "{app}\driver\install-interception.exe"; Parameters: "/install"; StatusMsg: "{cm:DriverNote}"; \
   Flags: runhidden waituntilterminated; Check: DriverMissing; AfterInstall: DropMouseFilter
+; Moves the driver from all keyboards to the deck device only (also when updating from 0.0.1).
+Filename: "{app}\NumpadDeck.exe"; Parameters: "--setup-filter"; Flags: runhidden waituntilterminated
 ; The app writes its own autostart entry; run it as the signed-in user so it lands in their registry.
 Filename: "{app}\NumpadDeck.exe"; Parameters: "--autostart"; Flags: runasoriginaluser waituntilterminated; Tasks: autostart
 Filename: "{app}\NumpadDeck.exe"; Description: "{cm:LaunchProgram,Numpad Deck}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: not DriverWasInstalled
@@ -54,6 +56,7 @@ Filename: "{app}\NumpadDeck.exe"; Description: "{cm:LaunchProgram,Numpad Deck}";
 Filename: "{app}\NumpadDeck.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent and not DriverWasInstalled
 
 [UninstallRun]
+Filename: "{app}\NumpadDeck.exe"; Parameters: "--unbind"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveFilter"
 Filename: "{app}\NumpadDeck.exe"; Parameters: "--no-autostart"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveAutostart"
 
 [UninstallDelete]
@@ -61,11 +64,12 @@ Type: filesandordirs; Name: "{app}"
 
 [Code]
 const
+  KeyboardClass = 'SYSTEM\CurrentControlSet\Control\Class\{4d36e96b-e325-11ce-bfc1-08002be10318}';
   MouseClass = 'SYSTEM\CurrentControlSet\Control\Class\{4d36e96f-e325-11ce-bfc1-08002be10318}';
   MouseService = 'SYSTEM\CurrentControlSet\Services\mouse';
 
 var
-  DriverInstalledNow, MouseFilterRemoved: Boolean;
+  DriverInstalledNow, MouseFilterRemoved, KeyboardClassFiltered: Boolean;
 
 { install-interception also adds a mouse filter. The app only needs the keyboard one,
   and the mouse filter makes mice stop working after reconnects until a restart. }
@@ -102,7 +106,12 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Filters: String;
 begin
+  { Up to 0.0.1 the driver filtered every keyboard; it stays loaded for them until a restart. }
+  if (CurStep = ssInstall) and RegQueryMultiStringValue(HKLM, KeyboardClass, 'UpperFilters', Filters) then
+    KeyboardClassFiltered := Pos(#0 + 'keyboard' + #0, #0 + Lowercase(Filters) + #0) > 0;
   if CurStep = ssPostInstall then DropMouseFilter;
 end;
 
@@ -119,5 +128,5 @@ end;
 
 function NeedRestart: Boolean;
 begin
-  Result := DriverInstalledNow or MouseFilterRemoved;
+  Result := DriverInstalledNow or MouseFilterRemoved or KeyboardClassFiltered;
 end;

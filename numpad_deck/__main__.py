@@ -11,8 +11,32 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = False
 
 
+def filter_command(args):
+    import json
+
+    from . import padfilter
+    match = ""
+    if args[0] == "--bind-device":
+        match = args[1] if len(args) > 1 else ""
+        if not padfilter.MATCH.fullmatch(match):
+            sys.exit(2)
+    elif args[0] == "--setup-filter":
+        try:
+            match = json.loads(paths.CONFIG.read_text(encoding="utf-8")).get("device") or ""
+        except (OSError, ValueError):
+            pass
+    try:
+        padfilter.bind(match)
+    except OSError:
+        sys.exit(1)
+
+
 def main():
     paths.migrate_legacy()
+
+    # Run with admin rights, by the installer or after the UAC prompt; they only change the keyboard filter.
+    if {"--bind-device", "--setup-filter", "--unbind"} & set(sys.argv):
+        return filter_command(sys.argv[1:])
 
     from . import desktop, engine, osd, server, state
 

@@ -61,7 +61,7 @@ def save_config(cfg):
 
 state = {
     "config": None,
-    "connected": False, "hwid": "", "driver": "ok",
+    "connected": False, "hwid": "", "driver": "ok", "filter": "ok", "keyboards": [],
     "last_key": None, "last_seq": 0, "recent": [], "down": [], "last_error": None,
     "paused": False, "identify": False, "learn": None, "device_changed": None, "layer": None, "layer_key": None, "toggles": [],
     "update": None,

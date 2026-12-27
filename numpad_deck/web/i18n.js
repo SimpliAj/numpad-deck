@@ -9,6 +9,8 @@ window.I18N = {
     "dev.label": "Gerät", "dev.connected": "Verbunden", "dev.disconnected": "Getrennt", "dev.paused": "Pausiert", "dev.error": "Fehler",
     "dev.none": "Kein Gerät gewählt", "dev.notPlugged": "Nicht eingesteckt", "dev.appOff": "App aus", "dev.appOffHint": "Die App läuft nicht. Starte „Numpad Deck“.",
     "dev.driverMissing": "Interception-Treiber fehlt. Installieren und neu starten.",
+    "filter.bind": "{n} ist an diesem USB-Anschluss noch nicht als Deck eingerichtet. Windows fragt dafür einmal nach Administratorrechten.", "filter.button": "Einrichten",
+    "filter.restart": "Starte Windows einmal neu, damit der Treiber dein Deck wieder richtig erkennt und keine andere Tastatur mehr betrifft.",
 
     "keys.dragHint": "Zieh Aktionen von rechts auf eine Taste.",
     "lib.title": "Aktionen", "lib.search": "Suchen…", "lib.dragTip": "Auf eine Taste ziehen oder anklicken, um sie der gewählten Taste zu geben",
@@ -121,6 +123,8 @@ window.I18N = {
     "dev.label": "Device", "dev.connected": "Connected", "dev.disconnected": "Disconnected", "dev.paused": "Paused", "dev.error": "Error",
     "dev.none": "No device selected", "dev.notPlugged": "Not plugged in", "dev.appOff": "App off", "dev.appOffHint": "The app isn't running. Start “Numpad Deck”.",
     "dev.driverMissing": "Interception driver missing. Install it and restart.",
+    "filter.bind": "{n} isn't set up as a deck on this USB port yet. Windows asks for administrator rights once.", "filter.button": "Set up",
+    "filter.restart": "Restart Windows once, so the driver recognizes your deck properly and no longer touches any other keyboard.",
 
     "keys.dragHint": "Drag actions from the right onto a key.",
     "lib.title": "Actions", "lib.search": "Search…", "lib.dragTip": "Drag onto a key, or click to give it to the selected key",

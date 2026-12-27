@@ -5,7 +5,7 @@ import subprocess
 import threading
 import time
 
-from . import actions, driver, icons, osd
+from . import actions, driver, icons, osd, padfilter
 from .errors import describe
 from .state import NUMPAD_SLOTS, active_profile, find_binding, has_action, legend, lock, save_config, state
 
@@ -247,49 +247,62 @@ def _learn(cfg, slot, key_id):
     save_config(cfg)
 
 
+def refresh_devices(slots=()):
+    """Connected keyboards and whether the filter sits where it should. `slots`: matches the driver has a slot for."""
+    found = padfilter.devices()
+    match = (state["config"].get("device") or "").upper()
+    # One entry per device model; composite devices show up as several keyboards.
+    listed = {}
+    for d in found:
+        listed.setdefault(d["match"], {"match": d["match"], "hwid": d["hwid"], "name": device_name(d["match"]),
+                                       "selected": d["match"] == match})
+    status = padfilter.status(found, match, padfilter.has(padfilter.class_filters())) if match else "ok"
+    if status == "ok" and match in listed and match not in slots:
+        status = "restart"  # all 10 slots used up by reconnects of the deck itself
+    with lock:
+        state["driver"] = "ok" if padfilter.DRIVER_FILE.exists() else "missing"
+        state["filter"] = status
+        state["keyboards"] = list(listed.values())
+
+
+def identify():
+    """Make the keyboard whose key is pressed next the deck device."""
+    match = padfilter.wait_for_key(lambda: state["identify"])
+    if match:
+        change_device(state["config"], match)
+    state["identify"] = False
+
+
 def capture_loop():
-    ctx = driver.create_context()
-    if not ctx:
-        state["driver"] = "missing"
-        return
+    # The driver only runs once a device uses it, so keep trying until the deck device is set up.
+    ctx = None
     targets, filtered, last_scan, held, presses = set(), None, 0.0, set(), {}
     stroke = driver.Stroke()
     while True:
         if time.monotonic() - last_scan > 2:
             last_scan = time.monotonic()
-            ids = driver.keyboards(ctx)
+            ctx = ctx or driver.create_context()
+            ids = driver.keyboards(ctx) if ctx else {}
+            refresh_devices({device_match(h) for h in ids.values() if h})
             match = (state["config"].get("device") or "").upper()
             targets = {d for d, h in ids.items() if match and h and device_match(h) == match}
-            want = {d for d, h in ids.items() if h} if state["identify"] else targets
-            if want != filtered:
-                driver.set_filters(ctx, want)
-                filtered = want
+            if ctx and targets != filtered:
+                driver.set_filters(ctx, targets)
+                filtered = targets
             driver.current["ctx"], driver.current["device"] = ctx, min(targets, default=None)
             with lock:
                 state["connected"] = bool(targets)
                 state["hwid"] = next((ids[d] for d in targets), "")
-                # One entry per device model; composite devices show up as several keyboards.
-                listed = {}
-                for d, h in sorted(ids.items()):
-                    if h:
-                        entry = listed.setdefault(device_match(h), {"match": device_match(h), "hwid": h,
-                                                                    "name": device_name(device_match(h)), "selected": False})
-                        entry["selected"] |= d in targets
-                state["keyboards"] = list(listed.values())
 
+        if not ctx:
+            time.sleep(0.5)
+            continue
         device = driver.wait(ctx, stroke)
         if not device:
             continue
         key_id, up = driver.key_id(stroke), driver.is_up(stroke)
 
-        if state["identify"] and device not in targets:
-            driver.send(ctx, device, stroke)
-            if not up:
-                change_device(state["config"], device_match(driver.hardware_id(ctx, device)))
-                state["identify"] = False
-                last_scan = 0
-            continue
-        if device not in targets or state["paused"]:
+        if device not in targets or state["paused"] or state["identify"]:
             driver.send(ctx, device, stroke)
             continue
 
